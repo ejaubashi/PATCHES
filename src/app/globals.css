@@ -1,0 +1,306 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Design tokens. Note colours live in src/domain/palette.ts and reach CSS as
+   the --note custom property, so the wall and the DOM always agree.
+   --------------------------------------------------------------------------- */
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
+  --font-poster: var(--font-anton), "Arial Narrow", Impact, sans-serif;
+  --font-hand: var(--font-shantell), "Bradley Hand", cursive;
+}
+
+@theme {
+  --color-wall: #050507;
+  --color-ink: #0b0b0e;
+  --color-chalk: #f3f3ee;
+  --color-chalk-dim: #8c8c95;
+
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1.3;
+  --text-hand: clamp(1.05rem, 0.96rem + 0.45vw, 1.3rem);
+  --text-hand--line-height: 1.3;
+  --text-poster-sm: clamp(1.75rem, 1.1rem + 2.4vw, 3.1rem);
+  --text-poster-sm--line-height: 0.95;
+  --text-poster: clamp(2.5rem, 1.5rem + 4.4vw, 5.25rem);
+  --text-poster--line-height: 0.92;
+
+  --radius-note: 2px;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 160ms;
+  --duration-base: 360ms;
+}
+
+@property --curl {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 14px;
+}
+
+@layer base {
+  html {
+    background: var(--color-wall);
+    color: var(--color-chalk);
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: #e9ff2f;
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-chalk);
+    outline-offset: 3px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* A sticky note. The wrapper carries tilt and glow; the paper is clipped at
+     one corner, which peels further on hover. */
+  .note {
+    --note: #e9ff2f;
+    --tilt: 0deg;
+    position: relative;
+    rotate: var(--tilt);
+    filter: drop-shadow(0 16px 18px rgb(0 0 0 / 0.55))
+      drop-shadow(0 0 28px color-mix(in oklch, var(--note) 34%, transparent));
+    transition: --curl var(--duration-base) var(--ease-out-expo);
+  }
+
+  .note:hover,
+  .note:focus-within {
+    --curl: 30px;
+  }
+
+  .note-paper {
+    position: relative;
+    height: 100%;
+    color: var(--color-ink);
+    border-radius: var(--radius-note);
+    background: linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--note) 86%, black) 0%,
+      var(--note) 13%,
+      var(--note) 64%,
+      color-mix(in oklch, var(--note) 88%, white) 100%
+    );
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--curl)), calc(100% - var(--curl)) 100%, 0 100%);
+  }
+
+  /* The underside of the peeled corner. */
+  .note-paper::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: var(--curl);
+    height: var(--curl);
+    background: linear-gradient(
+      135deg,
+      color-mix(in oklch, var(--note) 62%, black) 0%,
+      color-mix(in oklch, var(--note) 78%, black) 22%,
+      color-mix(in oklch, var(--note) 70%, white) 50%,
+      transparent 50%
+    );
+  }
+
+  .type-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .type-poster {
+    font-family: var(--font-poster);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+
+  .type-hand {
+    font-family: var(--font-hand);
+    font-weight: 500;
+    font-variation-settings: "BNCE" 0, "INFM" 55, "SPAC" 0;
+    text-wrap: pretty;
+  }
+
+  /* Small solid tag: buttons and links that sit directly on the wall. */
+  .chip {
+    --note: #e9ff2f;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 0.95rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+    background: var(--note);
+    border-radius: var(--radius-note);
+    box-shadow: 0 0 22px -4px color-mix(in oklch, var(--note) 55%, transparent);
+    transition:
+      translate var(--duration-fast) var(--ease-out-expo),
+      box-shadow var(--duration-base) var(--ease-out-expo);
+  }
+
+  .chip:hover {
+    translate: 0 -2px;
+    box-shadow: 0 10px 34px -4px color-mix(in oklch, var(--note) 80%, transparent);
+  }
+
+  .chip:active {
+    translate: 0 1px;
+  }
+
+  /* Unarmed: an outline that fills with colour once there is something to send. */
+  .chip:disabled {
+    color: var(--note);
+    background: var(--color-wall);
+    box-shadow: inset 0 0 0 1.5px var(--note);
+    cursor: not-allowed;
+    translate: none;
+  }
+
+  /* Outlined tag for controls printed on a note. */
+  .chip-ink {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.55rem 0.8rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+    border-radius: var(--radius-note);
+    box-shadow: inset 0 0 0 1.5px var(--color-ink);
+    transition:
+      background-color var(--duration-fast) var(--ease-out-expo),
+      color var(--duration-fast) var(--ease-out-expo);
+  }
+
+  .chip-ink:hover {
+    background: color-mix(in oklch, var(--color-ink) 14%, transparent);
+  }
+
+  .chip-ink[aria-checked="true"] {
+    background: var(--color-ink);
+    color: var(--note);
+  }
+
+  .chip-ink:focus-visible,
+  .note :focus-visible {
+    outline-color: var(--color-ink);
+  }
+
+  .rail-dot {
+    --note: #e9ff2f;
+    position: relative;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 1px;
+    background: color-mix(in oklch, var(--color-chalk) 22%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklch, var(--color-chalk) 60%, transparent);
+    transition:
+      background-color var(--duration-base) var(--ease-out-expo),
+      box-shadow var(--duration-base) var(--ease-out-expo),
+      rotate var(--duration-base) var(--ease-out-expo),
+      scale var(--duration-base) var(--ease-out-expo);
+  }
+
+  .rail-dot[aria-current="step"] {
+    background: var(--note);
+    box-shadow: 0 0 18px 2px color-mix(in oklch, var(--note) 70%, transparent);
+    rotate: 8deg;
+    scale: 1.3;
+  }
+
+  .rail-label {
+    position: absolute;
+    right: calc(100% + 0.75rem);
+    top: 50%;
+    translate: 0.25rem -50%;
+    padding: 0.3rem 0.5rem;
+    white-space: nowrap;
+    color: var(--color-chalk);
+    background: var(--color-wall);
+    border-radius: var(--radius-note);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--duration-fast) var(--ease-out-expo),
+      translate var(--duration-fast) var(--ease-out-expo);
+  }
+
+  .rail-dot:hover .rail-label,
+  .rail-dot:focus-visible .rail-label {
+    opacity: 1;
+    translate: 0 -50%;
+  }
+
+  /* Reading progress as a strip of six notes along the bottom edge. */
+  .scroll-meter {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    height: 3px;
+    transform-origin: 0 50%;
+    scale: 0 1;
+    background: linear-gradient(
+      90deg,
+      #e9ff2f 0 16.6%,
+      #3bff8f 16.6% 33.3%,
+      #22e3ff 33.3% 50%,
+      #9f6bff 50% 66.6%,
+      #ff3ca0 66.6% 83.3%,
+      #ff7a1c 83.3% 100%
+    );
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .scroll-meter {
+      animation: scroll-meter linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+@keyframes scroll-meter {
+  to {
+    scale: 1 1;
+  }
+}
+
+@keyframes nudge {
+  50% {
+    translate: 0 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note,
+  .chip,
+  .rail-dot {
+    transition: none;
+  }
+}
