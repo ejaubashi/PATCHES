@@ -72,20 +72,31 @@ const TEXT_SHARE = 0.55;
 const FOREGROUND_SHARE = 0.03;
 
 /** The wordmark as a note mosaic, with spare notes as a dim field behind it. */
-export function wordmarkFormation(count: number, view: Viewport, mask: AlphaMask, rng: Rng): WordmarkFormation {
+export function wordmarkFormation(
+  count: number,
+  view: Viewport,
+  mask: AlphaMask,
+  rng: Rng,
+  frameHeight = Infinity,
+): WordmarkFormation {
   const formation = createFormation(count);
   const cells = sampleMask(mask, Math.round(count * TEXT_SHARE));
   const maskAspect = mask.width / mask.height;
-  const width = Math.min(view.width * 0.88, view.height * 0.52 * maskAspect);
+  // On a phone the read-me note sits below the letters, or beside them in landscape.
+  const portrait = view.width <= view.height;
+  const beside = !portrait && frameHeight <= 600;
+  const maxHeight = portrait ? Math.min(0.52, 1 - 320 / frameHeight) : 0.52;
+  const width = Math.min(view.width * (beside ? 0.44 : 0.88), view.height * Math.max(0.2, maxHeight) * maskAspect);
   const unit = width / mask.width;
   const noteSize = cells.cellSize * unit;
-  const lift = view.height * 0.035;
+  const lift = view.height * (portrait ? 0.115 : beside ? -0.06 : 0.035);
+  const shift = beside ? -view.width * 0.24 : 0;
   const noiseSeed = Math.floor(rng() * 1000);
 
   for (let i = 0; i < cells.count; i++) {
-    const x = (cells.centers[i * 2] - mask.width / 2) * unit;
+    const x = (cells.centers[i * 2] - mask.width / 2) * unit + shift;
     const y = (mask.height / 2 - cells.centers[i * 2 + 1]) * unit + lift;
-    const band = x / view.width + (y / view.height) * 0.45 + (valueNoise(x * 1.1, y * 1.1, noiseSeed) - 0.5) * 0.1;
+    const band = (x - shift) / view.width + (y / view.height) * 0.45 + (valueNoise(x * 1.1, y * 1.1, noiseSeed) - 0.5) * 0.1;
     writeSlot(
       formation,
       i,
@@ -97,7 +108,8 @@ export function wordmarkFormation(count: number, view: Viewport, mask: AlphaMask
   }
 
   const spare = count - cells.count;
-  const foreground = Math.round(spare * FOREGROUND_SHARE);
+  // A close-up sheet can hide an entire letter at the edge of a phone.
+  const foreground = portrait || beside ? 0 : Math.round(spare * FOREGROUND_SHARE);
   // Narrow frames have less room at the edges, so the close-up notes shrink with them.
   const foregroundSize = Math.min(1, Math.max(0.4, view.width / 9));
   for (let i = cells.count; i < count; i++) {

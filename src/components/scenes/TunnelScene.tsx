@@ -17,7 +17,7 @@ export function TunnelScene() {
   const step = useUiStore((state) => state.tunnelStep);
 
   return (
-    <section id="tunnel" data-scene aria-labelledby="tunnel-title" className="relative h-[420svh]">
+    <section id="tunnel" data-scene aria-labelledby="tunnel-title" className="relative h-[320svh] md:h-[420svh]">
       <div className="sticky top-0 h-svh">
         <h2 id="tunnel-title" className="sr-only">
           Ideas move in loops
@@ -29,8 +29,8 @@ export function TunnelScene() {
             tilt={beat.tilt}
             stuck={active && step > index}
             pull
-            className={cn("absolute w-[min(16rem,43vw)]", beat.position)}
-            paperClassName="flex aspect-square flex-col justify-between p-4 md:p-6"
+            className={cn("absolute w-[min(16rem,39vw,27svh)]", beat.position)}
+            paperClassName="flex aspect-square flex-col justify-between p-3 md:p-6"
           >
             <p className="type-label">N°003.{index + 1}</p>
             <p className="type-poster text-poster-sm">{beat.text}</p>

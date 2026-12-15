@@ -36,9 +36,11 @@ export interface FormationSetInput {
   view: Viewport;
   mask: AlphaMask;
   seed: number;
+  /** Height in CSS pixels, for fitting the title around the interface. */
+  frameHeight?: number;
 }
 
-export function buildFormationSet({ count, view, mask, seed }: FormationSetInput): FormationSet {
+export function buildFormationSet({ count, view, mask, seed, frameHeight }: FormationSetInput): FormationSet {
   // Every formation draws from its own stream, so respelling the wordmark leaves the others exactly as they were.
   const stream = (index: number) => createRng(seed * 7919 + index);
   const layout = createInstanceLayout(
@@ -46,7 +48,7 @@ export function buildFormationSet({ count, view, mask, seed }: FormationSetInput
     NOTE_COLORS.map((color) => color.share),
   );
 
-  const wordmark = wordmarkFormation(count, view, mask, stream(FORMATION.wordmark));
+  const wordmark = wordmarkFormation(count, view, mask, stream(FORMATION.wordmark), frameHeight);
   const grid = gridFormation(count, view, stream(FORMATION.grid));
   const raw: Formation[] = [
     scatterFormation(count, view, stream(FORMATION.scatter)),

@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bloom, EffectComposer, Noise, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import type { PerspectiveCamera } from "three";
+import { HalfFloatType, UnsignedByteType, type PerspectiveCamera } from "three";
 
 import { buildFormationSet, CAMERA, viewportAt, wordLines } from "@/domain/formations";
 import { clamp } from "@/domain/math/scalar";
@@ -57,25 +57,37 @@ function Governor({ onSlow }: { onSlow: () => void }) {
   return null;
 }
 
-function Swarm({ count }: { count: number }) {
+function Swarm({ compact }: { compact: boolean }) {
+  const count = compact ? 1200 : 1800;
+  const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const width = useThree((state) => state.size.width);
   const height = useThree((state) => state.size.height);
   const word = useUiStore((state) => state.word);
   const boardNotes = useBoardStore((state) => state.notes);
   const swarmRef = useRef<NoteSwarm | null>(null);
-  const builtRef = useRef<{ swarm: NoteSwarm; aspect: number; word: string } | null>(null);
+  const builtRef = useRef<{ swarm: NoteSwarm; aspect: number; word: string; short: boolean } | null>(null);
 
   useEffect(() => {
-    const swarm = new NoteSwarm(count);
+    const swarm = new NoteSwarm(count, compact);
     swarmRef.current = swarm;
     scene.add(swarm.mesh);
+    // Mobile browsers can reclaim a background tab's GPU context. Three
+    // restores its resources on return, so keep the canvas mounted meanwhile.
+    const lost = () => useUiStore.getState().setWall("unsupported");
+    const restored = () => {
+      if (swarm.mesh.visible) useUiStore.getState().setWall("ready", count);
+    };
+    gl.domElement.addEventListener("webglcontextlost", lost);
+    gl.domElement.addEventListener("webglcontextrestored", restored);
     return () => {
+      gl.domElement.removeEventListener("webglcontextlost", lost);
+      gl.domElement.removeEventListener("webglcontextrestored", restored);
       scene.remove(swarm.mesh);
       swarm.dispose();
       swarmRef.current = null;
     };
-  }, [scene, count]);
+  }, [scene, gl, count, compact]);
 
   useEffect(() => {
     const swarm = swarmRef.current;
@@ -84,17 +96,27 @@ function Swarm({ count }: { count: number }) {
     const built = builtRef.current;
     const first = built?.swarm !== swarm;
     const respell = !first && built.word !== word;
-    if (!first && !respell && Math.abs(aspect / built.aspect - 1) < ASPECT_TOLERANCE) return;
+    const short = width > height && height <= 600;
+    if (!first && !respell && short === built.short && Math.abs(aspect / built.aspect - 1) < ASPECT_TOLERANCE) return;
 
     let cancelled = false;
     const timer = setTimeout(
       async () => {
-        const family = getComputedStyle(document.documentElement).getPropertyValue("--font-anton") || "sans-serif";
-        const mask = await rasterizeWordmark(wordLines(word, aspect), family);
-        if (cancelled) return;
-        swarm.setFormations(buildFormationSet({ count, view: viewportAt(aspect), mask, seed: SEED }), respell);
-        builtRef.current = { swarm, aspect, word };
-        useUiStore.getState().setWall("ready", count);
+        try {
+          const family = getComputedStyle(document.documentElement).getPropertyValue("--font-anton") || "sans-serif";
+          const mask = await rasterizeWordmark(wordLines(word, aspect), family);
+          if (cancelled) return;
+          const set = buildFormationSet({ count, view: viewportAt(aspect), mask, seed: SEED, frameHeight: height });
+          swarm.setFormations(set, respell);
+          builtRef.current = { swarm, aspect, word, short };
+          if (!gl.getContext().isContextLost()) useUiStore.getState().setWall("ready", count);
+        } catch {
+          // A failed canvas readback here is asynchronous, outside WallBoundary.
+          if (cancelled) return;
+          swarm.mesh.visible = false;
+          builtRef.current = null;
+          useUiStore.getState().setWall("unsupported");
+        }
       },
       first || respell ? 0 : 200,
     );
@@ -102,7 +124,7 @@ function Swarm({ count }: { count: number }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [count, width, height, word]);
+  }, [count, width, height, word, gl]);
 
   // Whatever is on the visitor's board gets written onto notes across the wall.
   useEffect(() => {
@@ -114,7 +136,8 @@ function Swarm({ count }: { count: number }) {
   }, [boardNotes, count]);
 
   useFrame((state, delta) => {
-    swarmRef.current?.update(
+    if (!swarmRef.current?.mesh.visible || gl.getContext().isContextLost()) return;
+    swarmRef.current.update(
       state.camera as PerspectiveCamera,
       state.size.width / state.size.height,
       Math.min(delta, 0.05),
@@ -122,6 +145,23 @@ function Swarm({ count }: { count: number }) {
   });
 
   return null;
+}
+
+function WallEffects({ compact }: { compact: boolean }) {
+  const gl = useThree((state) => state.gl);
+  // WebGL 2 alone does not guarantee renderable floating-point textures.
+  const hdr = !compact && (gl.extensions.has("EXT_color_buffer_float") || gl.extensions.has("EXT_color_buffer_half_float"));
+  return (
+    <EffectComposer
+      frameBufferType={hdr ? HalfFloatType : UnsignedByteType}
+      multisampling={hdr && window.devicePixelRatio <= 1.2 ? 2 : 0}
+    >
+      <Bloom mipmapBlur intensity={0.9} luminanceThreshold={0.34} luminanceSmoothing={0.5} radius={0.74} />
+      <Vignette offset={0.22} darkness={0.72} />
+      <Noise opacity={0.04} />
+      <ToneMapping mode={ToneMappingMode.NEUTRAL} />
+    </EffectComposer>
+  );
 }
 
 class WallBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -141,29 +181,22 @@ class WallBoundary extends Component<{ children: ReactNode }, { failed: boolean 
 }
 
 export default function WallCanvas() {
-  const compact = useMediaQuery("(max-width: 820px)");
+  const compact = useMediaQuery("(max-width: 820px), (pointer: coarse) and (max-height: 600px)");
   const [dpr, setDpr] = useState(startingDpr);
-  // Dense screens hide aliasing on their own; only low-density ones pay for MSAA.
-  const [multisampling] = useState(() => (window.devicePixelRatio > 1.2 ? 0 : 2));
   const lowerResolution = useCallback(() => setDpr((value) => Math.max(DPR.min, value * DPR.step)), []);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
       <WallBoundary>
         <Canvas
-          dpr={dpr}
+          dpr={compact ? Math.min(dpr, 1.25) : dpr}
           gl={{ antialias: false, alpha: false, stencil: false, powerPreference: "high-performance" }}
           camera={{ fov: CAMERA.fov, near: 0.5, far: 180, position: [0, 0, CAMERA.distance] }}
         >
           <color attach="background" args={[WALL_COLOR]} />
-          <Swarm count={compact ? 1200 : 1800} />
+          <Swarm compact={compact} />
           <Governor onSlow={lowerResolution} />
-          <EffectComposer multisampling={multisampling}>
-            <Bloom mipmapBlur intensity={0.9} luminanceThreshold={0.34} luminanceSmoothing={0.5} radius={0.74} />
-            <Vignette offset={0.22} darkness={0.72} />
-            <Noise opacity={0.04} />
-            <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-          </EffectComposer>
+          <WallEffects compact={compact} />
         </Canvas>
       </WallBoundary>
     </div>

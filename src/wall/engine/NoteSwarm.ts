@@ -29,9 +29,8 @@ import { RIPPLE_COUNT, stage, stageTime } from "../stage";
 import { InkAtlas } from "./InkAtlas";
 import { TRAIL_COUNT, noteFragmentShader, noteVertexShader } from "./shaders";
 
-const SEGMENTS = 10;
 const LAST = FORMATION.pile;
-const INTRO = { delay: 0.1, duration: 2.6 } as const;
+const INTRO = { delay: 0.1, duration: 2.6, compact: 1.25 } as const;
 const TRAIL_WEIGHTS = [1, 0.7, 0.45, 0.28];
 const TUNNEL_SCENE = 2;
 
@@ -80,7 +79,9 @@ export class NoteSwarm {
   private screenTexture: DataTexture;
   private pair: [number, number] = [-1, -1];
   private progress: number = FORMATION.wordmark;
+  private lastFrame = 0;
   private introStart = -1;
+  private readonly introDuration: number;
   private introBase: number = FORMATION.wordmark;
   private introDone = false;
   private readonly trail = Array.from({ length: TRAIL_COUNT }, () => new Vector3());
@@ -89,14 +90,17 @@ export class NoteSwarm {
   /** Pointer velocity in NDC per second, smoothed; this is the wind. */
   private readonly wind = { x: 0, y: 0, lastX: 0, lastY: 0, tracking: false };
 
-  constructor(count: number) {
+  constructor(count: number, compact: boolean) {
     this.count = count;
+    this.introDuration = compact ? INTRO.compact : INTRO.duration;
     this.anchors = createAnchors(count);
     this.released = new Uint8Array(count);
     this.seeds = new Float32Array(count * 4);
     this.sim = new PaperSim(count, this.seeds);
 
-    const plane = new PlaneGeometry(1, 1, SEGMENTS, SEGMENTS);
+    // The tiny notes on a phone still curl smoothly with a quarter of the triangles.
+    const segments = compact ? 5 : 10;
+    const plane = new PlaneGeometry(1, 1, segments, segments);
     const geometry = new InstancedBufferGeometry();
     geometry.setIndex(plane.getIndex());
     geometry.setAttribute("position", plane.getAttribute("position"));
@@ -197,7 +201,7 @@ export class NoteSwarm {
         this.introBase = Math.round(target);
         this.progress = this.introBase;
       }
-      const elapsed = (time - this.introStart - INTRO.delay) / (reduced ? 0.8 : INTRO.duration);
+      const elapsed = (time - this.introStart - INTRO.delay) / (reduced ? 0.8 : this.introDuration);
       mix = clamp(elapsed, 0, 1);
       this.setPair(FORMATION.scatter, this.introBase);
       this.introDone = elapsed >= 1;
@@ -279,7 +283,8 @@ export class NoteSwarm {
 
     const painting = stage.signal === "draw" && involves(FORMATION.grid);
     if (this.screen && involves(FORMATION.grid)) {
-      if (painting) this.drawInk(previous, head, set);
+      // Paint the real stroke, including taps that start and end between frames.
+      if (painting && (live || pointer.lastMove > this.lastFrame)) this.drawInk(strokeFrom, pointer, set);
       if (stage.signal === "mirror") {
         const picture = readCamera(set.grid.cols, set.grid.rows);
         if (picture) mirrorFrame(picture, set.grid.cols, set.grid.rows, this.screen.feed);
@@ -293,6 +298,7 @@ export class NoteSwarm {
       });
       this.screenTexture.needsUpdate = true;
     }
+    this.lastFrame = time;
 
     // Camera: a little parallax from the pointer, a wider lens inside the tunnel.
     const sway = reduced ? 0 : 1;
@@ -360,7 +366,7 @@ export class NoteSwarm {
     this.pair = [from, to];
   }
 
-  /** Paints the torch's path onto the pixel screen. */
+  /** Paints the pointer's path onto the pixel screen. */
   private drawInk(from: { x: number; y: number }, to: { x: number; y: number }, set: FormationSet): void {
     if (!this.screen) return;
     const { cols, rows, cellSize } = set.grid;
@@ -373,7 +379,7 @@ export class NoteSwarm {
     const steps = Math.max(1, Math.ceil(Math.hypot(end.col - start.col, end.row - start.row) / 0.6));
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
-      this.screen.stamp(start.col + (end.col - start.col) * t, start.row + (end.row - start.row) * t, 1.9, this.torch);
+      this.screen.stamp(start.col + (end.col - start.col) * t, start.row + (end.row - start.row) * t, 1.9);
     }
   }
 }

@@ -1,6 +1,6 @@
 import type { AlphaMask } from "@/domain/formations";
 
-const WIDTH = 1024;
+const MAX_HEIGHT = 2048;
 const BASE_SIZE = 320;
 const TRACKING = 0.085;
 const LINE_GAP = 0.05;
@@ -32,7 +32,7 @@ export async function rasterizeWordmark(lines: readonly string[], fontFamily: st
     const metrics = context.measureText(line);
     // Canvas tracking adds a trailing gap after the last glyph; leave it out of the fit.
     const width = metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight;
-    const fit = WIDTH / width;
+    const fit = 1 / width;
     return {
       line,
       size: BASE_SIZE * fit,
@@ -42,21 +42,25 @@ export async function rasterizeWordmark(lines: readonly string[], fontFamily: st
     };
   });
 
-  const gap = WIDTH * LINE_GAP;
-  const height = Math.ceil(rows.reduce((sum, row) => sum + row.height, 0) + gap * (rows.length - 1));
-  canvas.width = WIDTH;
+  // The coverage table costs eight bytes per pixel on top of the canvas.
+  // Stacked words need fewer horizontal samples and can otherwise get very tall.
+  const ratio = rows.reduce((sum, row) => sum + row.height, 0) + LINE_GAP * (rows.length - 1);
+  const width = Math.min(rows.length > 1 ? 512 : 1024, Math.floor(MAX_HEIGHT / ratio));
+  const height = Math.ceil(ratio * width);
+  canvas.width = width;
   canvas.height = height;
   context.fillStyle = "#fff";
   context.textBaseline = "alphabetic";
   let top = 0;
   for (const row of rows) {
-    setFont(row.size);
-    context.fillText(row.line, row.left, top + row.ascent);
-    top += row.height + gap;
+    setFont(row.size * width);
+    context.fillText(row.line, row.left * width, (top + row.ascent) * width);
+    top += row.height + LINE_GAP;
   }
 
-  const rgba = context.getImageData(0, 0, WIDTH, height).data;
-  const data = new Uint8Array(WIDTH * height);
+  const rgba = context.getImageData(0, 0, width, height).data;
+  canvas.width = 0;
+  const data = new Uint8Array(width * height);
   for (let i = 0; i < data.length; i++) data[i] = rgba[i * 4 + 3];
-  return { width: WIDTH, height, data };
+  return { width, height, data };
 }

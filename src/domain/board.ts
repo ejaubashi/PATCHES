@@ -56,8 +56,12 @@ export function stickNote(notes: readonly BoardNote[], draft: NoteDraft, rng: Rn
     createdAt: draft.now,
   };
   const next = [...notes, note];
-  // The wall is finite: the oldest note makes room.
-  return next.length > BOARD_LIMITS.maxNotes ? next.slice(next.length - BOARD_LIMITS.maxNotes) : next;
+  // Dragging changes display order, so age must come from the timestamp.
+  if (next.length > BOARD_LIMITS.maxNotes) {
+    const oldest = notes.reduce((a, b) => a.createdAt <= b.createdAt ? a : b);
+    next.splice(next.indexOf(oldest), 1);
+  }
+  return next;
 }
 
 export function moveNote(notes: readonly BoardNote[], id: string, x: number, y: number): BoardNote[] {
@@ -65,6 +69,15 @@ export function moveNote(notes: readonly BoardNote[], id: string, x: number, y: 
   if (!moved) return [...notes];
   // Moving a note also brings it to the front.
   return [...notes.filter((note) => note.id !== id), { ...moved, x: clamp(x, 0, 1), y: clamp(y, 0, 1) }];
+}
+
+/** Swap two mobile grid slots without changing their freeform desktop coordinates. */
+export function swapNotes(notes: readonly BoardNote[], id: string, target: string): BoardNote[] {
+  const next = [...notes];
+  const a = next.findIndex((note) => note.id === id);
+  const b = next.findIndex((note) => note.id === target);
+  if (a >= 0 && b >= 0) [next[a], next[b]] = [next[b], next[a]];
+  return next;
 }
 
 export function peelNote(notes: readonly BoardNote[], id: string): BoardNote[] {

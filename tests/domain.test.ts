@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { BOARD_LIMITS, moveNote, parseBoardNotes, peelNote, sanitizeNoteText, stickNote, SEED_NOTES } from "../src/domain/board.ts";
+import { BOARD_LIMITS, moveNote, parseBoardNotes, peelNote, sanitizeNoteText, stickNote, swapNotes, SEED_NOTES } from "../src/domain/board.ts";
 import { assignSlots, createInstanceLayout } from "../src/domain/formations/assign.ts";
 import { buildFormationSet, FORMATION, FORMATION_COUNT, sanitizeWord, viewportAt, wordLines } from "../src/domain/formations/index.ts";
-import { sampleMask, type AlphaMask } from "../src/domain/formations/wordmark.ts";
+import { sampleMask, wordmarkFormation, type AlphaMask } from "../src/domain/formations/wordmark.ts";
 import { quatFromBasis, quatFromEuler, quatRotate } from "../src/domain/math/quat.ts";
 import { allocateCounts, hexToLinearRgb, NOTE_COLORS } from "../src/domain/palette.ts";
 import { createRng } from "../src/domain/random.ts";
@@ -78,6 +78,22 @@ test("sampleMask fills the budget without exceeding it", () => {
   for (let i = 0; i < cells.count; i++) {
     const y = cells.centers[i * 2 + 1];
     assert.ok(y > 25 && y < 65, `cell centre ${y} is outside the bar`);
+  }
+});
+
+test("phone titles sit between the header and the read-me note, including after rotation", () => {
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390]]) {
+    const view = viewportAt(width / height);
+    const mask = width < height ? barMask(120, 300) : barMask(300, 90);
+    mask.data.fill(255);
+    const title = wordmarkFormation(1200, view, mask, createRng(7), height);
+    assert.ok(title.textCount > 0);
+    for (let i = 0; i < title.textCount; i++) {
+      const x = (0.5 + title.position[i * 3] / view.width) * width;
+      const y = (0.5 - title.position[i * 3 + 1] / view.height) * height;
+      assert.ok(y > 64 && y < height && x > 0 && x < width);
+      assert.ok(width < height ? y < height - 200 : x < width / 2);
+    }
   }
 });
 
@@ -180,6 +196,19 @@ test("board notes are sanitised, capped and movable", () => {
   const moved = moveNote(notes, "n20", 4, -2);
   assert.deepEqual([moved.at(-1)?.id, moved.at(-1)?.x, moved.at(-1)?.y], ["n20", 1, 0]);
   assert.equal(peelNote(moved, "n20").length, BOARD_LIMITS.maxNotes - 1);
+});
+
+test("mobile swaps preserve note coordinates and the oldest note still makes room", () => {
+  const rng = createRng(9);
+  const full = Array.from({ length: BOARD_LIMITS.maxNotes }, (_, i) => ({
+    ...SEED_NOTES[0], id: String(i), createdAt: i,
+  }));
+  const swapped = swapNotes(full, "0", "3");
+  assert.equal(swapped[0], full[3]);
+  assert.equal(swapped[3], full[0]);
+  assert.deepEqual(swapNotes(swapped, "3", "missing"), swapped);
+  const next = stickNote(swapped, { id: "new", text: "hi", color: "green", now: 99 }, rng);
+  assert.ok(next && !next.some((note) => note.id === "0") && next.includes(full[3]));
 });
 
 test("parseBoardNotes drops malformed entries", () => {

@@ -11,7 +11,7 @@ export function SceneRail() {
   const scene = useUiStore((state) => state.scene);
 
   return (
-    <nav aria-label="Scenes" className="fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 flex-col gap-4 md:flex">
+    <nav aria-label="Scenes" className="scene-rail fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 flex-col gap-4 md:flex">
       {SCENES.map((entry, index) => (
         <button
           key={entry.id}

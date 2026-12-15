@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { moveNote, parseBoardNotes, peelNote, SEED_NOTES, stickNote, type BoardNote } from "@/domain/board";
+import { moveNote, parseBoardNotes, peelNote, SEED_NOTES, stickNote, swapNotes, type BoardNote } from "@/domain/board";
 import type { NoteColorId } from "@/domain/palette";
 
 interface BoardState {
@@ -9,6 +9,7 @@ interface BoardState {
   /** Returns false when there was nothing to stick. */
   stick: (text: string, color: NoteColorId) => boolean;
   move: (id: string, x: number, y: number) => void;
+  swap: (id: string, target: string) => void;
   peel: (id: string) => void;
 }
 
@@ -24,6 +25,7 @@ export const useBoardStore = create<BoardState>()(
         return true;
       },
       move: (id, x, y) => set({ notes: moveNote(get().notes, id, x, y) }),
+      swap: (id, target) => set(({ notes }) => ({ notes: swapNotes(notes, id, target) })),
       peel: (id) => set({ notes: peelNote(get().notes, id) }),
     }),
     {

@@ -14,8 +14,10 @@ export function mirrorFrame(rgba: ArrayLike<number>, cols: number, rows: number,
       const source = (row * cols + (cols - 1 - col)) * 4;
       const luma = (0.2126 * rgba[source] + 0.7152 * rgba[source + 1] + 0.0722 * rgba[source + 2]) / 255;
       out[row * cols + col] = luma;
-      if (luma < darkest) darkest = luma;
-      if (luma > brightest) brightest = luma;
+      // Normalize against the same Float32 samples we read back, including flat frames.
+      const sample = out[row * cols + col];
+      if (sample < darkest) darkest = sample;
+      if (sample > brightest) brightest = sample;
     }
   }
   const range = Math.max(brightest - darkest, MIN_RANGE);

@@ -74,6 +74,12 @@ void main() {
   }
   torch = min(torch, 1.5);
   wind = min(wind, 1.5);
+  // On narrow screens the torch spans most of a line. Keep the letters
+  // and pixels legible without weakening a tap's ripple or blast.
+  float narrow = 1.0 - smoothstep(0.65, 1.0, uAspect);
+  float poster = kind.x * narrow;
+  wind *= 1.0 - narrow * (kind.x * 0.65 + kind.y * 0.8);
+  torch *= 1.0 - narrow * kind.y * 0.6;
 
   float ring = 0.0;
   for (int i = 0; i < RIPPLE_COUNT; i++) {
@@ -90,10 +96,11 @@ void main() {
   float idle = 0.5 + 0.08 * sin(uTime * (0.5 + aSeed.y) + aSeed.w * TAU);
   float sheen = pow(0.5 + 0.5 * sin(center.x * 0.5 + center.y * 0.85 - uTime * 0.8), 12.0);
   float pulse = pow(0.5 + 0.5 * sin(center.z * 0.22 + uTime * 2.4), 8.0);
-  float lit = idle + kind.x * sheen * 0.6 + kind.z * pulse * 0.9;
+  float lit = idle + poster * 0.2 + kind.x * sheen * 0.6 + kind.z * pulse * 0.9;
   lit = mix(lit, 0.06 + pixel * 1.5, kind.y);
   lit *= mix(gain, 1.0, min(torch, 1.0) * 0.5);
   lit += torch * mix(0.95, 0.25, kind.y) * mix(gain, 1.0, 0.5) + ring * 1.3 + airborne * 0.3 + aBody.w * 0.9;
+  lit *= 1.0 - poster * (1.0 - gain) * 0.65;
 
   // Curl: how far the free edge has peeled away from the wall.
   float breathe = 0.08 + 0.06 * sin(uTime * (0.7 + aSeed.z * 0.8) + aSeed.x * TAU);

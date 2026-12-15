@@ -58,11 +58,10 @@ export function renderClock(cols: number, rows: number, hours: number, minutes: 
   const stacked = cols < 34;
   const width = stacked ? GLYPH_W * 2 + 1 : GLYPH_W * 4 + 5;
   const height = stacked ? GLYPH_H * 2 + 2 : GLYPH_H;
-  // Fill the width, but leave the lower part of the wall free for the caption note.
-  const scale = Math.max(1, Math.floor(Math.min((cols - 2) / width, (rows * 0.55) / height)));
+  // Leave the header and the signal controls clear, including in phone landscape.
+  const scale = Math.max(1, Math.floor(Math.min((cols - 2) / width, (rows * 0.5) / height)));
   const left = Math.floor((cols - width * scale) / 2);
-  // Sit high on the wall so the caption note below never covers the digits.
-  const top = Math.max(1, Math.floor((rows - height * scale) * (stacked ? 0.2 : 0.15)));
+  const top = Math.max(1, Math.round(rows * (stacked ? 0.39 : 0.43) - (height * scale) / 2));
 
   const plot = (px: number, py: number) => {
     for (let dy = 0; dy < scale; dy++) {
