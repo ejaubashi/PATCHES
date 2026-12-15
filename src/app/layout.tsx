@@ -1,16 +1,27 @@
 import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
-import { Anton, Geist, Geist_Mono, Shantell_Sans } from "next/font/google";
+import localFont from "next/font/local";
 
-const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton", display: "swap" });
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans", display: "swap" });
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
-const shantell = Shantell_Sans({
-  subsets: ["latin"],
+const anton = localFont({
+  src: "../../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2",
+  variable: "--font-anton",
+  weight: "400",
+});
+const geist = localFont({
+  src: "../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
+  variable: "--font-geist-sans",
+  weight: "100 900",
+});
+const geistMono = localFont({
+  src: "../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2",
+  variable: "--font-geist-mono",
+  weight: "100 900",
+});
+const shantell = localFont({
+  src: "../../node_modules/@fontsource-variable/shantell-sans/files/shantell-sans-latin-full-normal.woff2",
   variable: "--font-shantell",
-  display: "swap",
-  axes: ["BNCE", "INFM", "SPAC"],
+  weight: "300 800",
 });
 
 export const metadata: Metadata = {
