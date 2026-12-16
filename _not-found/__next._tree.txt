@@ -1,4 +1,4 @@
-:HL["/PATCHES/_next/static/chunks/1hr1jcg6paqfm.css","style"]
+:HL["/PATCHES/_next/static/chunks/0hm-xo2u60uef.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"cUfuncElBXrf2yXNxZTFL","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"vRXh09_eAilXOtVYSh7gF","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
