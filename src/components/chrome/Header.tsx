@@ -33,6 +33,13 @@ export function Header() {
         Patches
       </button>
       <div className="flex items-center gap-2 sm:gap-4">
+        <Link href="/city/" className="chip pointer-events-auto rotate-2" style={noteVars("green")}>
+          <svg width="17" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+            <path d="M1 15h16M2 14V6h4v8m0-8V3h6v11m0-7h4v7M9 3V0" />
+          </svg>
+          <span className="hidden sm:inline">Explore the city</span>
+          <span className="sm:hidden">City</span>
+        </Link>
         <Link href="/letter/" className="chip pointer-events-auto -rotate-2" style={noteVars("cyan")}>
           <svg width="17" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
             <rect x="1" y="1" width="16" height="12" rx="1" />

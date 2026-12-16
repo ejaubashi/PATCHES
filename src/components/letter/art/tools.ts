@@ -17,3 +17,18 @@ export function polygon(ctx: CanvasRenderingContext2D, color: string | CanvasGra
   ctx.closePath();
   ctx.fill();
 }
+
+export function grain() {
+  const rand = random(87);
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = 192;
+  const c = tile.getContext("2d");
+  if (!c) return "none";
+  const pixels = c.createImageData(192, 192);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    pixels.data.fill(rand() * 255, i, i + 3);
+    pixels.data[i + 3] = 255;
+  }
+  c.putImageData(pixels, 0, 0);
+  return `url(${tile.toDataURL()})`;
+}

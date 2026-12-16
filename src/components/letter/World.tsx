@@ -6,26 +6,11 @@ import { drawCity } from "./art/city";
 import { drawCoast } from "./art/coast";
 import { drawForest } from "./art/forest";
 import { drawSky } from "./art/sky";
-import { random } from "./art/tools";
+import { grain } from "./art/tools";
 import styles from "./letter.module.css";
 
 const layers = ["sky", "far", "middle", "near"] as const;
 const scenes = { city: drawCity, coast: drawCoast, forest: drawForest };
-
-function grain() {
-  const rand = random(87);
-  const tile = document.createElement("canvas");
-  tile.width = tile.height = 192;
-  const c = tile.getContext("2d");
-  if (!c) return "none";
-  const pixels = c.createImageData(192, 192);
-  for (let i = 0; i < pixels.data.length; i += 4) {
-    pixels.data.fill(rand() * 255, i, i + 3);
-    pixels.data[i + 3] = 255;
-  }
-  c.putImageData(pixels, 0, 0);
-  return `url(${tile.toDataURL()})`;
-}
 
 /** Paint each paper cutout once. Pointer depth and the rising scenery use compositor transforms. */
 export const World = memo(function World({ world }: { world: Letter["world"] }) {
