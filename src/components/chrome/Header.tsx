@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { noteVars } from "@/components/note/Note";
 import { scrollToId } from "@/lib/scroll";
 
@@ -30,10 +32,21 @@ export function Header() {
         <span aria-hidden className="size-2.5 bg-ink" />
         Patches
       </button>
-      <button type="button" className="chip pointer-events-auto rotate-2" style={noteVars("pink")} onClick={startNote}>
-        Stick a note
-        <span aria-hidden>↓</span>
-      </button>
+      <div className="flex items-center gap-2 sm:gap-4">
+        <Link href="/letter/" className="chip pointer-events-auto -rotate-2" style={noteVars("cyan")}>
+          <svg width="17" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+            <rect x="1" y="1" width="16" height="12" rx="1" />
+            <path d="m1 2 8 6 8-6" />
+          </svg>
+          <span className="hidden sm:inline">Send a letter</span>
+          <span className="sm:hidden">Letters</span>
+        </Link>
+        <button type="button" className="chip pointer-events-auto rotate-2" style={noteVars("pink")} onClick={startNote}>
+          <span className="hidden sm:inline">Stick a note</span>
+          <span className="sm:hidden">Board</span>
+          <span aria-hidden>↓</span>
+        </button>
+      </div>
     </header>
   );
 }
