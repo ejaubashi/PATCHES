@@ -1,4 +1,5 @@
 import { createRng } from "@/domain/random";
+import { ink } from "./paper";
 
 // Each facade gets its own joinery, gilt lettering and window dressing.
 const SHOPS = [
@@ -18,31 +19,31 @@ type Ink = string | CanvasGradient;
 const NIGHT = "#100f26";
 const BRASS = "#ca8955";
 
-export function drawShops(c: CanvasRenderingContext2D) {
+export function drawShops(c: CanvasRenderingContext2D, paper: boolean) {
   const rand = createRng(113);
   const rect = (fill: Ink, x: number, y: number, w: number, h: number) => {
-    c.fillStyle = fill;
+    c.fillStyle = paper && typeof fill === "string" ? ink(fill) : fill;
     c.fillRect(x, y, w, h);
   };
   const oval = (fill: Ink, x: number, y: number, w: number, h = w) => {
-    c.fillStyle = fill;
+    c.fillStyle = paper && typeof fill === "string" ? ink(fill) : fill;
     c.beginPath();
     c.ellipse(x, y, w, h, 0, 0, Math.PI * 2);
     c.fill();
   };
   const cut = (fill: Ink, d: string) => {
-    c.fillStyle = fill;
+    c.fillStyle = paper && typeof fill === "string" ? ink(fill) : fill;
     c.fill(new Path2D(d));
   };
   const line = (stroke: string, d: string, width = 1) => {
     c.lineWidth = width;
-    c.strokeStyle = stroke;
+    c.strokeStyle = paper ? ink(stroke) : stroke;
     c.stroke(new Path2D(d));
   };
   const lamp = (x: number, y: number, radius: number, color = "#ffa23f99") => {
     const light = c.createRadialGradient(x, y, 0, x, y, radius);
-    light.addColorStop(0, color);
-    light.addColorStop(1, "#ff934000");
+    light.addColorStop(0, paper ? "#ffffffb0" : color);
+    light.addColorStop(1, paper ? "#ffffff00" : "#ff934000");
     rect(light, x - radius, y - radius, 2 * radius, 2 * radius);
   };
 
@@ -140,9 +141,9 @@ export function drawShops(c: CanvasRenderingContext2D) {
       rect(trim, x - 1, 68, 9, 2);
     }
     const glass = c.createLinearGradient(0, 22, 0, 65);
-    glass.addColorStop(0, "#43223c");
-    glass.addColorStop(0.64, tint);
-    glass.addColorStop(1, "#653640");
+    glass.addColorStop(0, paper ? "#323232" : "#43223c");
+    glass.addColorStop(0.64, paper ? "#dddddd" : tint);
+    glass.addColorStop(1, paper ? "#535353" : "#653640");
     for (const side of [-1, 1]) {
       const x = 100 + side * 57;
       rect(NIGHT, x - 32, 19, 64, 46);
@@ -174,7 +175,7 @@ export function drawShops(c: CanvasRenderingContext2D) {
     rect(NIGHT, 0, 0, 200, 19);
     rect(trim, 5, 1, 190, 16);
     rect(marquee ? "#a33344" : paint, 7, 2, 186, 14);
-    c.fillStyle = "#ffcc8a";
+    c.fillStyle = paper ? "#fafafa" : "#ffcc8a";
     c.font = awning ? "italic bold 14px Georgia, serif" : "bold 11px Georgia, serif";
     c.textAlign = "center";
     c.textBaseline = "middle";
@@ -221,7 +222,7 @@ export function drawShops(c: CanvasRenderingContext2D) {
     for (const cx of [-12, 12]) {
       c.beginPath();
       c.arc(cx, -8, 8, 0, Math.PI * 2);
-      c.strokeStyle = NIGHT;
+      c.strokeStyle = paper ? ink(NIGHT) : NIGHT;
       c.lineWidth = 1.7;
       c.stroke();
     }

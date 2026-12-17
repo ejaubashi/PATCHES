@@ -5,6 +5,7 @@ import type { Letter } from "@/domain/letter";
 import { drawCity } from "./art/city";
 import { drawCoast } from "./art/coast";
 import { drawForest } from "./art/forest";
+import { drawPaperSky, printLayer } from "./art/print";
 import { drawSky } from "./art/sky";
 import { grain } from "./art/tools";
 import styles from "./letter.module.css";
@@ -13,7 +14,7 @@ const layers = ["sky", "far", "middle", "near"] as const;
 const scenes = { city: drawCity, coast: drawCoast, forest: drawForest };
 
 /** Paint each paper cutout once. Pointer depth and the rising scenery use compositor transforms. */
-export const World = memo(function World({ world }: { world: Letter["world"] }) {
+export const World = memo(function World({ world, paper }: { world: Letter["world"]; paper: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -47,14 +48,19 @@ export const World = memo(function World({ world }: { world: Letter["world"] }) 
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
         ctx.scale(canvas.width / w, canvas.height / h);
-        if (layer === "sky") drawSky(ctx, w, h, world);
-        else scenes[world](ctx, w, h, layer);
+        if (layer === "sky") {
+          if (paper) drawPaperSky(ctx, w, h);
+          else drawSky(ctx, w, h, world);
+        } else {
+          scenes[world](ctx, w, h, layer);
+          if (paper) printLayer(ctx, world, layer);
+        }
       });
     }
     const observer = new ResizeObserver(paint);
     observer.observe(scene);
     return () => observer.disconnect();
-  }, [world]);
+  }, [world, paper]);
 
   return (
     <div className={styles.world} aria-hidden ref={ref}>

@@ -1,0 +1,73 @@
+/* Keep the outline and hit area rectangular. Only the paper curls. */
+.primary, .secondary {
+  --curl: 12px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-inline: 25px;
+  height: 54px;
+  font: 600 .97rem/1 var(--font-geist-sans), sans-serif;
+  white-space: nowrap;
+  touch-action: manipulation;
+  border-radius: 3px;
+  filter: drop-shadow(0 3px 1px #0005) drop-shadow(1px 5px 10px #0003);
+}
+.primary {
+  --stock: var(--gold);
+  padding-inline: 28px;
+  rotate: -1.65deg;
+  color: #171715;
+  font-weight: 690;
+}
+.primary::before, .primary::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.primary::before {
+  inset: 0;
+  background:
+    linear-gradient(165deg, #fff4, transparent 56%, #0001),
+    linear-gradient(#0002, transparent 11% 93%,#fff3),
+    var(--stock);
+  box-shadow: inset 0 1px #fff9, inset 0 -2px #0001;
+  border-radius: 2px;
+  clip-path: polygon(0 0,100% 0,100% calc(100% - var(--curl)),calc(100% - var(--curl)) 100%,0 100%);
+}
+.primary::after {
+  inset: auto 0 0 auto;
+  width: var(--curl);
+  height: var(--curl);
+  border-radius: 2px 0 0 0;
+  background: linear-gradient(135deg,#fff8, #0003 52%,transparent 53%),
+    linear-gradient(135deg,var(--stock) 50%,transparent 51%);
+  filter: drop-shadow(-1px -2px 2px #0003);
+}
+.secondary {
+  rotate: 1deg;
+  color: #fffef9;
+  background: #191918ee;
+  border: 1px solid #fff9;
+}
+.primary:disabled { opacity: .63; cursor: default; }
+.primary:focus-visible, .secondary:focus-visible { outline: 2px solid white; outline-offset: 4px; }
+@media (hover: hover) {
+  .primary:enabled:hover, .secondary:enabled:hover {
+    --curl: 21px;
+    rotate: 0deg;
+    translate: 0 -3px;
+    filter: drop-shadow(1px 8px 7px #0006) brightness(1.05);
+  }
+  .secondary:hover { background-color: #343433; }
+  .primary:hover svg:last-child, .secondary:hover svg:last-child { translate: 3px 0; }
+}
+.primary:enabled:active, .secondary:enabled:active { --curl: 5px; translate: 0 2px; rotate: 0deg; }
+@media (prefers-reduced-motion: no-preference) {
+  .primary, .secondary, .primary svg, .secondary svg {
+    transition: translate .2s, rotate .24s, --curl .28s var(--ease-out-expo), filter .24s;
+  }
+}

@@ -1,11 +1,13 @@
 "use client";
 
 import { animate } from "motion/react";
-import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from "react";
 
 import { decodeLetter, encodeLetter, type Letter } from "@/domain/letter";
 
+import { SceneHeader } from "@/components/chrome/SceneHeader";
+import { usePaper } from "@/components/chrome/usePaper";
+import { noteVars } from "@/components/note/Note";
 import { Icon } from "./Details";
 import { Paper } from "./Paper";
 import { useLetterSound } from "./useLetterSound";
@@ -71,6 +73,7 @@ function Delivery({ letter }: { letter: Letter }) {
 }
 
 function Studio({ initial, invalid }: { initial: Letter | null; invalid: boolean }) {
+  const paper = usePaper();
   const [draft, setDraft] = useState(initial ?? empty);
   const [mode, setMode] = useState<Mode>(initial ? "read" : "write");
   const [progress, setProgress] = useState(0);
@@ -133,32 +136,21 @@ function Studio({ initial, invalid }: { initial: Letter | null; invalid: boolean
 
   const returning = mode === "example" || mode === "preview";
   return (
-    <main className={styles.studio} data-world={world} data-editing={editing}
+    <main data-paper={paper} className={styles.studio} data-world={world} data-editing={editing}
       data-preview={mode === "preview"} data-waiting={!editing && progress === 0}
-      style={{ "--reveal": editing ? 1 : progress / 100 } as CSSProperties}>
-      <World world={world} />
-      <header className={styles.header}>
-        <Link href="/" className={styles.logo} aria-label="Patches, back to the wall">
-          <span aria-hidden />PATCHES
-        </Link>
-        <div className={styles.nav}>
-          {sound.available && (
-            <button type="button" className={styles.round} aria-pressed={sound.enabled}
-              aria-label="Ambient sound" title={sound.enabled ? "Mute sound" : "Turn on sound"} onClick={sound.toggle}>
-              <Icon name={sound.enabled ? "audio" : "quiet"} />
-            </button>
-          )}
-          {editing && <button type="button" onClick={() => switchMode("example")}>Open example <Icon name="send" size={16} /></button>}
-          {returning && (
-            <button type="button" onClick={() => switchMode("write")}>
-              <Icon name="pen" size={15} />{mode === "preview" ? "Edit letter" : "Write yours"}
-            </button>
-          )}
-          {mode === "read" && (
-            <button type="button" onClick={() => compose(false)}>Write a letter <Icon name="pen" size={15} /></button>
-          )}
-        </div>
-      </header>
+      style={{ ...noteVars("cyan"), "--reveal": editing ? 1 : progress / 100 } as CSSProperties}>
+      <World paper={paper} world={world} />
+      <SceneHeader current="Letters" paper={paper} sound={sound}>
+        {editing && <button type="button" onClick={() => switchMode("example")}>Open example <Icon name="send" size={16} /></button>}
+        {returning && (
+          <button type="button" onClick={() => switchMode("write")}>
+            <Icon name="pen" size={15} />{mode === "preview" ? "Edit letter" : "Write yours"}
+          </button>
+        )}
+        {mode === "read" && (
+          <button type="button" onClick={() => compose(false)}>Write a letter <Icon name="pen" size={15} /></button>
+        )}
+      </SceneHeader>
 
       <form className={styles.stage} onSubmit={preview} noValidate>
         <div className={styles.title}>
@@ -177,7 +169,9 @@ function Studio({ initial, invalid }: { initial: Letter | null; invalid: boolean
               <div className={styles.actions}>
                 <div className={styles.picker} role="group" aria-label="Scenery">
                   <button type="button" aria-label="Previous scene" onClick={() => step(-1)}><Icon name="left" /></button>
-                  <span aria-live="polite"><Icon name={world} size={19} />{settings[world]}</span>
+                  <span aria-live="polite"><Icon name={world} size={19} />{settings[world]}
+                    <i className="sr-only">, {worlds.indexOf(world) + 1} of {worlds.length}</i>
+                  </span>
                   <button type="button" aria-label="Next scene" onClick={() => step(1)}><Icon name="right" /></button>
                 </div>
                 <button className={styles.primary} type="submit">Preview <Icon name="next" /></button>

@@ -18,25 +18,38 @@ const silhouettes = [
   "M-1-24H1V-12Q7-10 8-5H-8Q-7-10-1-12ZM-15 21H1V24H-15Z",
 ];
 
-export function drawWindows(c: CanvasRenderingContext2D, memories: ReadonlyMap<number, Memory>) {
+export function drawWindows(c: CanvasRenderingContext2D, memories: ReadonlyMap<number, Memory>, paper: boolean) {
   const random = createRng(6);
-  const ink = "#13132e";
+  const ink = paper ? "#101010" : "#13132e";
   WINDOWS.forEach(({ x, y, house }, slot) => {
     c.save();
     c.translate(x, y);
     const memory = memories.get(slot);
-    const tint = memory && LIGHTS[memory.color];
-    const trim = house % 2 ? "#c98576" : "#dfa676";
+    const tint = memory && (paper ? "#ffffff" : LIGHTS[memory.color]);
+    const trim = paper ? "#e4e4e4" : house % 2 ? "#c98576" : "#dfa676";
     const type = Math.floor(random() * silhouettes.length);
     const curtain = random() > .55;
-    c.fillStyle = "#100e239e";
+    if (paper) {
+      // Weight of the folded lintel and the tiny ledge below the aperture.
+      c.fillStyle = "#06060664";
+      c.fill(new Path2D("M-22 29L-13 37H30V-20L22-28V29Z"));
+    }
+    c.fillStyle = paper ? "#070707ad" : "#100e239e";
     c.fillRect(-18, -24, 40, 54);
     c.fillStyle = trim;
     c.fillRect(-20, -27, 38, 53);
     c.fillStyle = ink;
     c.fillRect(-19, -26, 38, 52);
-    c.fillStyle = tint ? gradient(c, -24, 23, tint, "#fff5c3", tint) :
-      gradient(c, -24, 23, "#10102a", "#30294c", "#16172f");
+    if (paper) {
+      // The inner return of the cut catches light on the lower and right edges.
+      c.fillStyle = tint ? "#eeeeee" : "#949494";
+      c.fill(new Path2D("M-19 26L-16 23H16V-23L19-26V26Z"));
+      c.fillStyle = tint ? gradient(c, -23, 23, "#bbbbbb", "#ffffff", "#fafafa") :
+        gradient(c, -23, 23, "#111111", "#353535", "#171717");
+    } else {
+      c.fillStyle = tint ? gradient(c, -24, 23, tint, "#fff5c3", tint) :
+        gradient(c, -24, 23, "#10102a", "#30294c", "#16172f");
+    }
     c.fillRect(-16, -23, 32, 46);
     if (tint) {
       // Lit rooms spill light onto the stone and their neighbours.
@@ -51,20 +64,20 @@ export function drawWindows(c: CanvasRenderingContext2D, memories: ReadonlyMap<n
     c.beginPath();
     c.rect(-16, -23, 32, 46);
     c.clip();
-    c.fillStyle = tint ? "#5c263598" : "#0d1026aa";
+    c.fillStyle = paper ? "#0a0a0a92" : tint ? "#5c263598" : "#0d1026aa";
     if (curtain) c.fill(new Path2D(silhouettes[4]));
-    c.fillStyle = tint ? "#3d1a32ca" : "#0d1026aa";
+    c.fillStyle = paper ? "#090909ed" : tint ? "#3d1a32ca" : "#0d1026aa";
     c.fill(new Path2D(silhouettes[type]));
     if (!tint) {
-      c.fillStyle = "#8895d32a";
+      c.fillStyle = paper ? "#eeeeee2a" : "#8895d32a";
       c.fill(new Path2D("M-18 17L11-25H20L-12 24H-18ZM-7 24L19-15V-10L-4 24Z"));
     }
-    c.fillStyle = tint ? "#492038ce" : ink;
+    c.fillStyle = tint && !paper ? "#492038ce" : ink;
     c.fillRect(-16, -11, 32, 2.7);
     if (house % 3 !== 2) c.fillRect(-1.3, -23, 2.6, 46);
     if (house % 3 === 1) c.fillRect(-16, 5, 32, 1.8);
     c.restore();
-    c.fillStyle = tint ? "#fff0bc" : trim;
+    c.fillStyle = tint && !paper ? "#fff0bc" : trim;
     c.fillRect(-21, 25, 42, 2);
     c.fillStyle = ink;
     c.fillRect(-22, 27, 44, 2.2);

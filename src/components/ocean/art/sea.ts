@@ -16,16 +16,21 @@ function ink([r, g, b]: RGB) {
 
 // Build a small lookup table for each sky colour. The moonlit faces keep a
 // little of their fluorescent pigment even when the light catches their edges.
-const paper = NOTE_COLORS.map(({ hex }) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as RGB);
+const stocks = NOTE_COLORS.map(({ hex }) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) as RGB);
 const seaInks: RGB[] = [[59,133,175],[29,165,179],[74,169,208],[112,99,186],[122,102,184],[46,112,162]];
-function palette(dawn: number) {
-  return paper.map((color, i) => {
-    const shadow = mix([4,8,24], [37,32,63], dawn);
-    const cool = mix(seaInks[i], [238,134,115], dawn);
-    const pearl = mix([255,242,184], [255,250,195], dawn);
-    const lit = mix(cool, color, .68);
-    return Array.from({ length: 3 }, (_, kind) => {
-      const hue = [cool, lit, mix([239,204,147],[255,171,90],dawn)][kind];
+function grey(value: number): RGB {
+  return [value, value, value];
+}
+
+function palette(dawn: number, paper: boolean) {
+  const shadow: RGB = paper ? grey(4 + dawn * 18) : mix([4,8,24], [37,32,63], dawn);
+  const pearl: RGB = paper ? grey(255) : mix([255,242,184], [255,250,195], dawn);
+  const glint: RGB = paper ? grey(227 + dawn * 28) : mix([239,204,147], [255,171,90], dawn);
+  const graphite = [92, 116, 82, 166, 70, 134];
+  return stocks.map((color, i) => {
+    const cool = paper ? grey(graphite[i] + dawn * (207 - graphite[i]) * .75) : mix(seaInks[i], [238,134,115], dawn);
+    const lit = paper ? grey(200 + dawn * 39) : mix(cool, color, .68);
+    return [cool, lit, glint].map(hue => {
       return Array.from({ length: 64 }, (_, index) => {
         const level = index / 63;
         return ink(level < .72 ? mix(shadow, hue, level / .72) : mix(hue, pearl, (level - .72) / .28));
@@ -36,7 +41,7 @@ function palette(dawn: number) {
 
 export type Ripple = { x: number; z: number; start: number };
 
-export function createSea() {
+export function createSea(paper: boolean) {
   let phase = -1;
   let colors: ReturnType<typeof palette>;
   const random = createRng(56);
@@ -51,19 +56,19 @@ export function createSea() {
     const nextPhase = Math.round(sunrise * 40);
     if (phase !== nextPhase) {
       phase = nextPhase;
-      colors = palette(sunrise);
+      colors = palette(sunrise, paper);
     }
 
     // Distant wavelets are small enough to draw as dashes.
-    const top = ink(mix([30,66,106], [239,143,109], sunrise));
-    const deep = ink(mix([6,14,39], [69,48,81], sunrise));
-    const floor = ink(mix([2,5,17], [20,18,45], sunrise));
+    const top = paper ? ink(grey(58 + 140 * sunrise)) : ink(mix([30,66,106], [239,143,109], sunrise));
+    const deep = paper ? ink(grey(19 + 40 * sunrise)) : ink(mix([6,14,39], [69,48,81], sunrise));
+    const floor = paper ? ink(grey(4 + 16 * sunrise)) : ink(mix([2,5,17], [20,18,45], sunrise));
     c.fillStyle = gradient(c, horizon, h * .72, top, deep, floor);
     c.fillRect(0, horizon, w, h - horizon);
     const glow = c.createRadialGradient(w / 2, horizon, 0, w / 2, horizon, Math.min(.38 * w, .29 * h));
-    glow.addColorStop(0, "#fffaca");
-    glow.addColorStop(.24, "#ffc677b0");
-    glow.addColorStop(1, "#f5904700");
+    glow.addColorStop(0, paper ? "#ffffff" : "#fffaca");
+    glow.addColorStop(.24, paper ? "#ffffff91" : "#ffc677b0");
+    glow.addColorStop(1, paper ? "#ffffff00" : "#f5904700");
     c.fillStyle = glow;
     c.fillRect(0, horizon, w, h - horizon);
     for (const f of flecks) {
@@ -73,7 +78,8 @@ export function createSea() {
       const edge = (4 + 23 * f.length) * (w / 1200) + 1;
       const height = (.58 + f.d * f.d * 2.8) * h / 900;
       c.fillStyle = Math.abs(f.x * aspect) < .17 * f.length + .01 && flash > -.4
-        ? "#fffbd4d9" : flash > .3 ? "#96cfff44" : "#03052359";
+        ? (paper ? "#ffffffed" : "#fffbd4d9")
+        : flash > .3 ? (paper ? "#ffffff44" : "#96cfff44") : (paper ? "#00000059" : "#03052359");
       c.beginPath();
       c.moveTo(x, y);
       c.lineTo(x + edge, y + height * flash);
@@ -142,7 +148,7 @@ export function createSea() {
           + .35 * crest + .105 * sunrise + .05 * Math.abs(roll);
         const kind = reflection > .19 ? 2 : r < .104 ? 1 : 0;
         const level = Math.min(63, Math.floor(63 * (light + reflection + (kind === 1 ? .29 : 0))));
-        const inks = colors[Math.floor(hash1(seed, 47) * paper.length)][kind];
+        const inks = colors[Math.floor(hash1(seed, 47) * stocks.length)][kind];
         c.fillStyle = inks[level];
         c.beginPath();
         c.moveTo(ax, ay);
@@ -151,8 +157,25 @@ export function createSea() {
         c.quadraticCurveTo(px + skew, py + front + curl * .37, ex, ey);
         c.fill();
 
+        // A cut edge catches the light while the turned-under face
+        // shades the layer behind it. Skip subpixel folds in the distance.
+        if (paper && size > 31) {
+          c.strokeStyle = inks[Math.min(63, level + 9 + Math.round(14 * glint))];
+          c.lineWidth = Math.min(1.25, size * .012);
+          c.beginPath();
+          c.moveTo(ax, ay);
+          c.quadraticCurveTo(px - skew, py - front + curl * .64, bx, by);
+          c.stroke();
+          c.fillStyle = inks[Math.floor(level * .4)];
+          c.beginPath();
+          c.moveTo(cx, cy);
+          c.quadraticCurveTo(px + skew, py + front + curl * .37, ex, ey);
+          c.lineTo(ex + skew * .09, ey + size * .027);
+          c.lineTo(cx, cy + size * .012);
+          c.fill();
+        }
         if (size > 14 && (r < .65 || reflection > .24)) {
-          c.fillStyle = inks[Math.min(63, level + 12)];
+          c.fillStyle = inks[Math.min(63, level + (paper ? 23 : 12))];
           c.beginPath();
           c.moveTo(bx, by);
           c.lineTo(bx - dx * .37 + skew * .33, by + curl * .93 + front * .38);
@@ -163,8 +186,8 @@ export function createSea() {
     }
     c.globalAlpha = 1;
     const mist = c.createLinearGradient(0, horizon, 0, horizon + h * .148);
-    mist.addColorStop(0, ink(mix([226,182,193], [255,238,172], sunrise)));
-    mist.addColorStop(.21, ink(mix([76,102,168], [242,155,128], sunrise)));
+    mist.addColorStop(0, paper ? "#eee" : ink(mix([226,182,193], [255,238,172], sunrise)));
+    mist.addColorStop(.21, paper ? ink(grey(101 + 105 * sunrise)) : ink(mix([76,102,168], [242,155,128], sunrise)));
     mist.addColorStop(1, "transparent");
     c.fillStyle = mist;
     c.globalAlpha = .35 * (1 - storm);

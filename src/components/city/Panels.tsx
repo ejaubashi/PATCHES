@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { usePaper } from "@/components/chrome/usePaper";
 import { Icon } from "@/components/letter/Details";
 import { address, sameMemory, STORIES } from "@/domain/city";
 import { encodeMemory, MEMORY_LIMITS, type Memory } from "@/domain/memory";
@@ -37,6 +38,7 @@ export function Dialog({ children, close }: { children: ReactNode; close: () => 
 export function Compose({ slot, onSave, temporary }: {
   slot: number; onSave: (item: Memory) => void; temporary: boolean;
 }) {
+  const paper = usePaper();
   const [text, setText] = useState("");
   const [author, setAuthor] = useState("");
   const [color, setColor] = useState<Memory["color"]>("yellow");
@@ -58,6 +60,7 @@ export function Compose({ slot, onSave, temporary }: {
       </label>
       <input aria-label="Your name" autoComplete="off" placeholder="Your name (optional)" dir="auto"
         maxLength={MEMORY_LIMITS.author} value={author} onChange={e => setAuthor(e.target.value)} />
+      {paper && <p className={styles.lightHint}>Your window glows {lightNames[color].toLowerCase()} in Color mode.</p>}
       <div className={styles.swatches} role="group" aria-label="Window light">
         {colors.map(key => <button key={key} type="button" style={lamp(key)}
           onClick={() => setColor(key)} aria-label={lightNames[key]} aria-pressed={key === color}>

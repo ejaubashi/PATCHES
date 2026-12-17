@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 
+import { SceneHeader } from "@/components/chrome/SceneHeader";
+import { usePaper } from "@/components/chrome/usePaper";
+import { noteVars } from "@/components/note/Note";
 import { Icon } from "@/components/letter/Details";
 import { NOTE_LIMIT, type Phase } from "@/domain/ocean";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -86,6 +89,7 @@ function Note({ draft, fold, cancel }: {
 }
 
 export function Ocean() {
+  const paper = usePaper();
   const [phase, setPhase] = useState<Phase>("shore");
   const progress = useRef(0);
   const draft = useRef("");
@@ -119,25 +123,15 @@ export function Ocean() {
   }
 
   return (
-    <main className={styles.ocean} data-phase={phase}>
-      <Scene phase={phase} reduced={reduced} progress={progress} change={setPhase} />
-      <header className={styles.header}>
-        <Link className={styles.logo} href="/" aria-label="Patches, back to the wall"><span aria-hidden />PATCHES</Link>
-        <div className={styles.row}>
-          {sound.available && (
-            <button type="button" className={styles.sound} aria-label="Ocean sound" aria-pressed={sound.enabled}
-              onClick={sound.toggle} title={sound.enabled ? "Mute ocean sound" : "Turn on ocean sound"}>
-              <Icon name={sound.enabled ? "audio" : "quiet"} />
-              <span>{sound.enabled ? "Sound on" : "Sound off"}</span>
-            </button>
-          )}
-          {phase === "sail" && (
-            <button type="button" className={styles.skip} onClick={() => setPhase("dawn")}>
-              Skip to sunrise <Icon name="right" size={16} />
-            </button>
-          )}
-        </div>
-      </header>
+    <main data-paper={paper} style={noteVars("violet")} className={styles.ocean} data-phase={phase}>
+      <Scene paper={paper} phase={phase} reduced={reduced} progress={progress} change={setPhase} />
+      <SceneHeader current="Ocean" paper={paper} sound={sound}>
+        {phase === "sail" && (
+          <button type="button" onClick={() => setPhase("dawn")}>
+            Skip to sunrise <Icon name="right" size={16} />
+          </button>
+        )}
+      </SceneHeader>
       <div className={styles.title} aria-live="polite">
         {busy ? <p className="sr-only">{phase === "fold" ? "Folding the paper." : "Your words are gone. The boat is sailing toward sunrise."}</p> : (
           <h1 key={phase} tabIndex={-1} ref={heading}>

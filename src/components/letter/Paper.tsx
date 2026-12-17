@@ -24,7 +24,7 @@ export function Paper({ letter, change, editing, opened, illuminate }: PaperProp
     illuminate((event.clientX - rect.x) / rect.width * 100);
   }
   return (
-    <div className={styles.desk} data-long={letter.message.split("\n").length > 8} style={noteVars(letter.color)}>
+    <div className={styles.desk} data-color={letter.color} data-long={letter.message.split("\n").length > 8} style={noteVars(letter.color)}>
       {editing && (
         <div className={styles.tabs} role="group" aria-label="Paper color">
           {NOTE_COLORS.map((color) => (

@@ -1,8 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { SceneHeader } from "@/components/chrome/SceneHeader";
+import { usePaper } from "@/components/chrome/usePaper";
+import { noteVars } from "@/components/note/Note";
 import { Icon } from "@/components/letter/Details";
 import { useLetterSound } from "@/components/letter/useLetterSound";
 import { nearestVacancy, sameMemory, STORIES, WINDOWS } from "@/domain/city";
@@ -17,6 +19,7 @@ type View = { kind: "write"; slot: number } | { kind: "library" } |
   { kind: "read"; memory: Memory; shared?: boolean };
 
 export function City() {
+  const paper = usePaper();
   const { mine, save, remove, temporary } = useMemories();
   const [view, setView] = useState<View | null>(null);
   const [notice, setNotice] = useState("");
@@ -89,28 +92,21 @@ export function City() {
 
   const warning = temporary ? "Storage is unavailable. Changes last until you reload." : "";
   return (
-    <main className={styles.city}>
-      <Horizon />
-      <header className={styles.header}>
-        <Link href="/" className={styles.logo} aria-label="Patches, back to the wall"><span aria-hidden />PATCHES</Link>
-        <div className={styles.actions}>
-          {sound.available && (
-            <button type="button" className={styles.round} aria-pressed={sound.enabled} aria-label="Ambient sound"
-              title={sound.enabled ? "Mute sound" : "Turn on sound"} onClick={sound.toggle}>
-              <Icon name={sound.enabled ? "audio" : "quiet"} />
-            </button>
-          )}
-          <button type="button" className={styles.secondary} onClick={() => open({ kind: "library" })}>
-            <Icon name="city" /> My windows{mine.length > 0 && <span className={styles.number}>{mine.length}</span>}
-          </button>
-        </div>
-      </header>
+    <main data-paper={paper} style={noteVars("green")} className={styles.city}>
+      <Horizon paper={paper} />
+      <SceneHeader current="City" paper={paper} sound={sound}>
+        <button type="button" className={styles.library} aria-label={mine.length ? `My windows (${mine.length})` : "My windows"}
+          title="My windows" onClick={() => open({ kind: "library" })}>
+          <Icon name="city" /><span>My windows</span>
+          {mine.length > 0 && <span className={styles.number}>{mine.length}</span>}
+        </button>
+      </SceneHeader>
       <div className={styles.title}>
         <h1>The City That <em>Never Forgets</em></h1>
         <p>Every glowing window holds a memory. <span>Tap one to read.</span></p>
       </div>
       <div aria-hidden className={styles.comet} />
-      <Street ref={street} lights={visible} choose={choose} highlight={recent?.slot} />
+      <Street paper={paper} ref={street} lights={visible} choose={choose} highlight={recent?.slot} />
       <div className={styles.dock}>
         {recent ? (
           <div className={styles.actions}>

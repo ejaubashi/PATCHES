@@ -5,6 +5,7 @@ import type { Memory } from "@/domain/memory";
 import { Icon } from "@/components/letter/Details";
 import { grain } from "@/components/letter/art/tools";
 
+import { pressPaper } from "./art/paper";
 import { drawHouses } from "./art/houses";
 import { drawShops } from "./art/shops";
 import { drawHorizon } from "./art/sky";
@@ -12,7 +13,7 @@ import { drawWindows, LIGHTS } from "./art/windows";
 import { reflect } from "./art/river";
 import styles from "./city.module.css";
 
-export const Horizon = memo(function Horizon() {
+export const Horizon = memo(function Horizon({ paper }: { paper: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!;
@@ -26,16 +27,17 @@ export const Horizon = memo(function Horizon() {
       canvas.height = host.clientHeight * .61 * scale;
       const unit = host.clientHeight * scale / 1000;
       c.scale(unit, unit);
-      drawHorizon(c, canvas.width / unit);
+      drawHorizon(c, canvas.width / unit, paper);
+      if (paper) pressPaper(c);
     });
     observer.observe(host);
     return () => observer.disconnect();
-  }, []);
+  }, [paper]);
   return <canvas aria-hidden className={styles.sky} ref={ref} />;
 });
 
 type Lights = ReadonlyMap<number, Memory>;
-const Painting = memo(function Painting({ lights }: { lights: Lights }) {
+const Painting = memo(function Painting({ lights, paper }: { lights: Lights; paper: boolean }) {
   const houses = useRef<HTMLCanvasElement>(null);
   const river = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -47,11 +49,12 @@ const Painting = memo(function Painting({ lights }: { lights: Lights }) {
     canvas.height = Math.round(550 * scale);
     c.scale(canvas.width / 1800, canvas.height / 550);
     c.translate(0, -300);
-    drawHouses(c);
-    drawWindows(c, lights);
-    drawShops(c);
-    return reflect(river.current!, canvas);
-  }, [lights]);
+    drawHouses(c, paper);
+    drawWindows(c, lights, paper);
+    drawShops(c, paper);
+    if (paper) pressPaper(c);
+    return reflect(river.current!, canvas, paper);
+  }, [lights, paper]);
   return (
     <>
       <canvas aria-hidden className={styles.houses} ref={houses} />
@@ -68,6 +71,7 @@ export type StreetView = {
 type Props = {
   ref: Ref<StreetView>;
   lights: Lights;
+  paper: boolean;
   highlight?: number;
   choose: (slot: number) => void;
 };
@@ -76,7 +80,7 @@ function behavior() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
 }
 
-export function Street({ ref, lights, highlight, choose }: Props) {
+export function Street({ ref, lights, paper, highlight, choose }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const street = useRef<HTMLDivElement>(null);
   const [focus, setFocus] = useState(40);
@@ -167,14 +171,14 @@ export function Street({ ref, lights, highlight, choose }: Props) {
         onPointerCancel={() => { drag.current = null; }}
       >
         <div ref={street} className={styles.street} role="group" aria-label="Windows along the canal. Use the arrow keys to explore.">
-          <Painting lights={lights} />
+          <Painting lights={lights} paper={paper} />
           {WINDOWS.map(({ x, y }, slot) => {
             const memory = lights.get(slot);
             return (
               <button type="button" key={slot} className={styles.window}
                 aria-label={`${memory ? "Read memory" : "Light a window"} · ${address(slot)}`}
                 data-lit={!!memory} data-highlight={highlight === slot} data-slot={slot}
-                style={{ left: x / 18 + "%", top: y / 10 + "%", "--lamp": memory && LIGHTS[memory.color],
+                style={{ left: x / 18 + "%", top: y / 10 + "%", "--lamp": memory && (paper ? "#ffffff" : LIGHTS[memory.color]),
                   "--delay": -(slot * 0.87) % 4 + "s" } as CSSProperties}
                 onClick={() => choose(slot)}
                 tabIndex={focus === slot ? 0 : -1}

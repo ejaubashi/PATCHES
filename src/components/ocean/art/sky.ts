@@ -1,5 +1,7 @@
 import { createRng, fbm } from "@/domain/random";
 
+import { pulp } from "@/components/art/stock";
+
 type Brush = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
 
@@ -15,7 +17,7 @@ function haze(c: Brush, x: number, y: number, rx: number, ry: number, color: str
   c.restore();
 }
 
-function stars(c: Brush, w: number, h: number, dawn: boolean) {
+function stars(c: Brush, w: number, h: number, dawn: boolean, paper: boolean) {
   const dust = createRng(1947);
   if (!dawn) {
     // A soft broken trail of stardust in the upper corners.
@@ -23,8 +25,8 @@ function stars(c: Brush, w: number, h: number, dawn: boolean) {
       const t = dust();
       const x = w * (i % 2 ? t * 0.4 : 1 - t * 0.4);
       const y = h * (0.25 - 0.34 * t + (dust() + dust() - 1) * 0.15);
-      if (i % 11 === 0) haze(c, x, y, Math.min(60, w / 13), Math.min(40, h / 18), "#99beff0c");
-      c.fillStyle = i % 3 ? "#ebfaff4b" : "#ffd5a43a";
+      if (i % 11 === 0) haze(c, x, y, Math.min(60, w / 13), Math.min(40, h / 18), paper ? "#ffffff0b" : "#99beff0c");
+      c.fillStyle = paper ? "#ffffff41" : i % 3 ? "#ebfaff4b" : "#ffd5a43a";
       c.fillRect(x, y, 0.75, 0.75);
     }
   }
@@ -36,7 +38,7 @@ function stars(c: Brush, w: number, h: number, dawn: boolean) {
     const y = rand() * h * 0.41;
     const edge = Math.min(1, 2.9 * Math.abs(x / w - 0.5));
     const size = (0.32 + rand() ** 10 * 1.18) * (0.55 + edge * 0.45);
-    const color = i % 4 === 0 ? "#ffc387" : i % 3 === 0 ? "#a4dbff" : "#fff3de";
+    const color = paper ? "#ffffff" : i % 4 === 0 ? "#ffc387" : i % 3 === 0 ? "#a4dbff" : "#fff3de";
     c.globalAlpha = (0.24 + rand() * 0.76) * (dawn ? 0.34 : 1) * (1 - y / (h * 0.45));
     c.fillStyle = color;
     c.beginPath();
@@ -53,9 +55,45 @@ function stars(c: Brush, w: number, h: number, dawn: boolean) {
   c.globalAlpha = 1;
 }
 
+// Lines of light incised around the disc. Short irregular cuts become
+// full wedges at dawn, as if a second sheet had been lifted away.
+function engraving(c: Brush, x: number, y: number, r: number, dawn: boolean) {
+  const rand = createRng(336);
+  c.save();
+  c.translate(x, y);
+  const reach = r * (dawn ? 3.2 : 1.48);
+  const rays = c.createRadialGradient(0, 0, r, 0, 0, reach);
+  rays.addColorStop(0, dawn ? "#ffffffcc" : "#ffffff94");
+  if (dawn) rays.addColorStop(.51, "#ffffff2b");
+  rays.addColorStop(1, "#ffffff00");
+  c.fillStyle = rays;
+  const count = dawn ? 83 : 240;
+  for (let i = 0; i < count; i++) {
+    const a = i / count * TAU;
+    const length = dawn ? reach : r + (reach - r) * (.2 + .8 * rand());
+    const end = a + TAU / count * (.12 + rand() * .49);
+    c.beginPath();
+    c.moveTo(r * .85 * Math.cos(a), r * .85 * Math.sin(a));
+    c.lineTo(length * Math.cos(a), length * Math.sin(a));
+    c.lineTo(length * Math.cos(end), length * Math.sin(end));
+    c.fill();
+  }
+  if (!dawn) {
+    c.strokeStyle = "#ffffff9e";
+    c.lineWidth = .65;
+    for (const distance of [1.035, 1.11, 1.32]) {
+      c.beginPath();
+      c.arc(0, 0, r * distance, 0, TAU);
+      c.stroke();
+      c.setLineDash([.8, 3.2]);
+    }
+  }
+  c.restore();
+}
+
 // A deckled paper disk with a thin, backlit edge. The ink and marbling are
 // registered to its own coordinate system, independent of screen shape.
-function lantern(c: Brush, cx: number, cy: number, r: number, dawn: boolean) {
+function lantern(c: Brush, cx: number, cy: number, r: number, dawn: boolean, paper: boolean) {
   const rand = createRng(712);
   c.save();
   c.translate(cx, cy);
@@ -63,20 +101,22 @@ function lantern(c: Brush, cx: number, cy: number, r: number, dawn: boolean) {
   const edge = new Path2D();
   for (let i = 0; i < 480; i++) {
     const a = i / 480 * TAU;
-    const radius = 99.7 + rand() * 0.76;
+    const radius = paper
+      ? 99 + rand() * 1.7 + 4 * (fbm(i * .05, 0, 27) - .5)
+      : 99.7 + rand() * 0.76;
     edge.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
   }
   edge.closePath();
   const face = c.createLinearGradient(-24, -98, 10, 58);
-  face.addColorStop(0, dawn ? "#fffdda" : "#ffffeb");
-  face.addColorStop(0.52, dawn ? "#fff9be" : "#ffeab5");
-  face.addColorStop(1, dawn ? "#ffbd58" : "#f9ae87");
+  face.addColorStop(0, paper ? "#ffffff" : dawn ? "#fffdda" : "#ffffeb");
+  face.addColorStop(0.52, paper ? (dawn ? "#ffffff" : "#f7f7f7") : dawn ? "#fff9be" : "#ffeab5");
+  face.addColorStop(1, paper ? (dawn ? "#eeeeee" : "#c2c2c2") : dawn ? "#ffbd58" : "#f9ae87");
   c.fillStyle = face;
   c.shadowBlur = 20;
-  c.shadowColor = "#ffe5a99c";
+  c.shadowColor = paper ? "#ffffffdc" : "#ffe5a99c";
   c.fill(edge);
   c.shadowBlur = 0;
-  c.strokeStyle = "#fffde2";
+  c.strokeStyle = paper ? "#ffffff" : "#fffde2";
   c.lineWidth = 1.2;
   c.stroke(edge);
   c.clip(edge);
@@ -91,20 +131,20 @@ function lantern(c: Brush, cx: number, cy: number, r: number, dawn: boolean) {
     ];
     for (const shape of basins) {
       const basin = new Path2D(shape);
-      c.fillStyle = "#a2636424";
+      c.fillStyle = paper ? "#24242436" : "#a2636424";
       c.fill(basin);
-      c.strokeStyle = "#ffda8d7a";
+      c.strokeStyle = paper ? "#ffffffa4" : "#ffda8d7a";
       c.lineWidth = 1.2;
       c.stroke(basin);
     }
     for (let i = 0; i < 175; i++) {
       const x = rand() * 200 - 100, y = rand() * 144 - 100;
       const radius = 0.7 + rand() ** 3 * 5.3;
-      c.fillStyle = "#fffee664";
+      c.fillStyle = paper ? "#ffffffaf" : "#fffee664";
       c.beginPath();
       c.arc(x, y + radius * 0.35, radius, 0, TAU);
       c.fill();
-      c.fillStyle = "#a05d5329";
+      c.fillStyle = paper ? "#25252538" : "#a05d5329";
       c.beginPath();
       c.arc(x, y, radius, 0, TAU);
       c.fill();
@@ -113,7 +153,7 @@ function lantern(c: Brush, cx: number, cy: number, r: number, dawn: boolean) {
   // Fine pulp and raised fibres catching the light.
   for (let i = 0; i < 1450; i++) {
     const x = rand() * 200 - 100, y = rand() * 150 - 100;
-    c.strokeStyle = i % 3 ? "#fffef1b5" : "#b1694d40";
+    c.strokeStyle = paper ? (i % 3 ? "#ffffffcc" : "#0a0a0a44") : i % 3 ? "#fffef1b5" : "#b1694d40";
     c.lineWidth = rand() * 0.8;
     c.beginPath();
     c.moveTo(x, y);
@@ -123,12 +163,14 @@ function lantern(c: Brush, cx: number, cy: number, r: number, dawn: boolean) {
   c.restore();
 }
 
-function banks(c: Brush, w: number, h: number, dawn: boolean) {
+function banks(c: Brush, w: number, h: number, dawn: boolean, paper: boolean) {
   const rand = createRng(402);
   // Layers of thin silk-paper cloud, alternating from each side of the print.
-  const colors = dawn
-    ? ["#b04969", "#d65366", "#995071", "#c8616c"]
-    : ["#293467", "#324379", "#171d49", "#43457a"];
+  const colors = paper
+    ? (dawn ? ["#888888", "#c5c5c5", "#9d9d9d", "#acacac"] : ["#292929", "#474747", "#0f0f0f", "#696969"])
+    : dawn
+      ? ["#b04969", "#d65366", "#995071", "#c8616c"]
+      : ["#293467", "#324379", "#171d49", "#43457a"];
   function ribbon(x: number, y: number, length: number, depth: number, index: number, opacity: number) {
     const seed = Math.floor(rand() * 300);
     const body = new Path2D();
@@ -148,8 +190,15 @@ function banks(c: Brush, w: number, h: number, dawn: boolean) {
     wash.addColorStop(1, color + "54");
     c.globalAlpha = opacity;
     c.fillStyle = wash;
+    if (paper) {
+      c.save();
+      c.translate(0, Math.min(5, depth * .14));
+      c.fillStyle = "#00000086";
+      c.fill(body);
+      c.restore();
+    }
     c.fill(body);
-    c.strokeStyle = dawn ? "#ffd391" : "#a6ceff91";
+    c.strokeStyle = paper ? "#ffffffdd" : dawn ? "#ffd391" : "#a6ceff91";
     c.lineWidth = 0.8;
     c.stroke(rim);
   }
@@ -176,10 +225,10 @@ function banks(c: Brush, w: number, h: number, dawn: boolean) {
   c.globalAlpha = 1;
 }
 
-function birds(c: Brush, w: number, h: number, r: number) {
+function birds(c: Brush, w: number, h: number, r: number, paper: boolean) {
   const rand = createRng(320);
   const wing = new Path2D("M-12-5Q-4-6 0 0Q5-6 13-6Q5-4 0 3Q-6-4-12-5Z");
-  c.fillStyle = "#63335b";
+  c.fillStyle = paper ? "#141414" : "#63335b";
   const flock = [[0.52, 0.39], [0.66, 0.364], [0.84, 0.342], [1.01, 0.35], [1.28, 0.319], [1.44, 0.293]];
   for (const [x, y] of flock) {
     c.save();
@@ -191,29 +240,47 @@ function birds(c: Brush, w: number, h: number, r: number) {
   }
 }
 
-export function drawSky(c: Brush, w: number, h: number, dawn: boolean) {
+export function drawSky(c: Brush, w: number, h: number, dawn: boolean, paper: boolean) {
   c.save();
   c.beginPath();
   c.rect(0, 0, w, h * 0.53);
   c.clip();
   const base = c.createLinearGradient(0, 0, 0, h * 0.48);
-  const colors = dawn
-    ? ["#171133", "#42204b", "#9d4068", "#f5896e", "#ffcb81", "#ffefaf"]
-    : ["#04051a", "#080f32", "#111f53", "#254081", "#645c9c", "#e7acc7"];
+  const colors = paper
+    ? (dawn
+      ? ["#0f0f0f", "#1a1a1a", "#303030", "#808080", "#cecece", "#ffffff"]
+      : ["#050505", "#0b0b0b", "#141414", "#242424", "#515151", "#999999"])
+    : dawn
+      ? ["#171133", "#42204b", "#9d4068", "#f5896e", "#ffcb81", "#ffefaf"]
+      : ["#04051a", "#080f32", "#111f53", "#254081", "#645c9c", "#e7acc7"];
   colors.forEach((color, i) => base.addColorStop(i / 5, color));
   c.fillStyle = base;
   c.fillRect(0, 0, w, h * 0.53);
   const x = w / 2, y = h * 0.435, r = Math.min(h * 0.145, w * 0.24);
   if (!dawn) {
-    haze(c, w * 0.1, h * 0.29, w * 0.4, h * 0.19, "#14a9bf69");
-    haze(c, w * 0.91, h * 0.22, w * 0.27, h * 0.2, "#6149ce65");
+    haze(c, w * 0.1, h * 0.29, w * 0.4, h * 0.19, paper ? "#dcdcdc28" : "#14a9bf69");
+    haze(c, w * 0.91, h * 0.22, w * 0.27, h * 0.2, paper ? "#ffffff1c" : "#6149ce65");
   }
-  stars(c, w, h, dawn);
-  haze(c, x, y, r * 2.8, r * 2.15, dawn ? "#fff698bf" : "#96c9ff80");
-  haze(c, x, y, r * 1.72, r * 1.67, "#fff0a973");
-  lantern(c, x, y, r, dawn);
-  banks(c, w, h, dawn);
-  haze(c, x, h * 0.47, w * 0.6, h * 0.066, dawn ? "#ffda66bf" : "#ffb49994");
-  if (dawn) birds(c, w, h, r);
+  stars(c, w, h, dawn, paper);
+  haze(c, x, y, r * 2.8, r * 2.15, paper ? (dawn ? "#ffffffce" : "#ffffff54") : dawn ? "#fff698bf" : "#96c9ff80");
+  haze(c, x, y, r * 1.72, r * 1.67, paper ? "#ffffff4d" : "#fff0a973");
+  if (paper) engraving(c, x, y, r, dawn);
+  lantern(c, x, y, r, dawn, paper);
+  banks(c, w, h, dawn, paper);
+  haze(c, x, h * 0.47, w * 0.6, h * 0.066, paper ? "#ffffff8c" : dawn ? "#ffda66bf" : "#ffb49994");
+  if (dawn) birds(c, w, h, r, paper);
+  if (paper) {
+    if (dawn) {
+      // Keep the upper margin dark for the title as the horizon lights up.
+      const shade = c.createLinearGradient(0, .13 * h, 0, .32 * h);
+      shade.addColorStop(0, "#05050599");
+      shade.addColorStop(1, "#05050500");
+      c.fillStyle = shade;
+      c.fillRect(0, 0, w, h * .32);
+    }
+    c.globalAlpha = .48;
+    c.fillStyle = pulp(c);
+    c.fillRect(0, 0, w, h * .53);
+  }
   c.restore();
 }

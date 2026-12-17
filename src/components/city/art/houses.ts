@@ -1,5 +1,6 @@
 import { TOP_ROWS } from "@/domain/city";
 import { createRng } from "@/domain/random";
+import { ink } from "./paper";
 
 // Each facade gets its own stock, with a warmer ink on the sun-facing masonry.
 const HOUSES = ([
@@ -20,23 +21,23 @@ const SLATE = "#272344";
 const LIT = "#ffcc7c";
 
 /** Windows are added separately. Coordinates here are local to the upper left cornice. */
-export function drawHouses(c: CanvasRenderingContext2D) {
+export function drawHouses(c: CanvasRenderingContext2D, paper: boolean) {
   const rand = createRng(380);
   function rect(x: number, y: number, w: number, h: number, color: string | CanvasGradient) {
-    c.fillStyle = color;
+    c.fillStyle = paper && typeof color === "string" ? ink(color) : color;
     c.fillRect(x, y, w, h);
   }
   function cut(path: string, color: string | CanvasGradient) {
-    c.fillStyle = color;
+    c.fillStyle = paper && typeof color === "string" ? ink(color) : color;
     c.fill(new Path2D(path));
   }
   function wire(path: string, color = INK, width = 1.6) {
-    c.strokeStyle = color;
+    c.strokeStyle = paper ? ink(color) : color;
     c.lineWidth = width;
     c.stroke(new Path2D(path));
   }
   function disk(x: number, y: number, r: number, color: string) {
-    c.fillStyle = color;
+    c.fillStyle = paper && typeof color === "string" ? ink(color) : color;
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);
     c.fill();
@@ -147,7 +148,7 @@ export function drawHouses(c: CanvasRenderingContext2D) {
     disk(100, -34, 33, INK);
     disk(100, -34, 29, "#d18462");
     disk(100, -34, 26, SLATE);
-    disk(100, -34, 22, "#f5ae69");
+    disk(100, -34, 22, paper ? "#ffffff" : "#f5ae69");
     for (let i = 0; i < 12; i++) {
       const angle = i * Math.PI / 6;
       disk(100 + Math.cos(angle) * 18, -34 + Math.sin(angle) * 18, 1.4, INK);
@@ -189,8 +190,16 @@ export function drawHouses(c: CanvasRenderingContext2D) {
     const h = 744 - top;
     const stone = roof === "clock" || roof === "mansard" || roof === "terrace";
     const shade = c.createLinearGradient(0, 0, 83, h * 1.25);
-    shade.addColorStop(0, color);
-    shade.addColorStop(1, "#281f41");
+    if (paper) {
+      // Alternating card stocks catch moonlight along the folded upper edges.
+      const tone = ["b6", "5a", "df", "86", "c4", "5d", "ac", "67", "d1"][i];
+      shade.addColorStop(0, "#" + tone.repeat(3));
+      shade.addColorStop(.67, "#" + tone.repeat(3));
+      shade.addColorStop(1, "#393939");
+    } else {
+      shade.addColorStop(0, color);
+      shade.addColorStop(1, "#281f41");
+    }
     rect(0, 0, 200, h, shade);
 
     // Interrupted courses of brick, or dressed stone and bevelled pilasters.
@@ -251,6 +260,16 @@ export function drawHouses(c: CanvasRenderingContext2D) {
     }
 
     if (HOUSES[i - 1]?.top < top) cut("M0 0H44L168 " + h + "H0Z", "#120d2b37");
+    if (paper) {
+      const fold = c.createLinearGradient(0, 0, 24, 0);
+      fold.addColorStop(0, "#000000ae");
+      fold.addColorStop(1, "#00000000");
+      rect(0, 0, 24, h, fold);
+      rect(198, 0, 2, h, "#ffffffd0");
+      for (let y = 8; y < h - 10; y += 3) {
+        wire(`M0 ${y}l12 -7`, "#00000090", .8);
+      }
+    }
     rect(0, 0, 200, 8, "#17132d9c");
     rect(0, 0, 200, 2, light);
     for (let x = 4; x < 195; x += 10) rect(x, 2, 5, 4, light + "aa");
@@ -274,4 +293,24 @@ export function drawHouses(c: CanvasRenderingContext2D) {
     facade(house, i);
     c.restore();
   });
+
+  if (paper) {
+    // Stamp the silhouette behind the roofs to expose an edge of white card
+    // and separate the scrolling foreground from the fixed skyline.
+    c.save();
+    const scale = c.canvas.width / 1800;
+    const w = c.canvas.width, h = Math.ceil(280 * scale);
+    c.resetTransform();
+    c.globalCompositeOperation = "destination-over";
+    c.shadowColor = "#f2f2f2";
+    c.shadowOffsetX = -2 * scale;
+    c.shadowOffsetY = -2 * scale;
+    c.drawImage(c.canvas, 0, 0, w, h, 0, 0, w, h);
+    c.shadowColor = "#000000b3";
+    c.shadowOffsetX = 7 * scale;
+    c.shadowOffsetY = 6 * scale;
+    c.shadowBlur = 7 * scale;
+    c.drawImage(c.canvas, 0, 0, w, h, 0, 0, w, h);
+    c.restore();
+  }
 }
