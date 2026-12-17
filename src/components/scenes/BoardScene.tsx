@@ -214,6 +214,17 @@ export function BoardScene() {
           <p className="type-label">Built with</p>
           <p className="type-label mt-2 leading-[1.7] opacity-80">Next.js · React Three Fiber · GLSL · Motion · Lenis · Tailwind</p>
         </Note>
+        <Note color="pink" tilt={-3} paperClassName="p-4 pb-6 text-center" className="w-60">
+          <p>
+            <span className="type-label block">Designed and created by</span>{" "}
+            <span className="type-hand mt-2 inline-block -rotate-2 text-[2.4rem] leading-tight italic">
+              Endy J
+              <svg aria-hidden className="mx-auto -mt-1 w-32" viewBox="0 0 128 12" fill="none">
+                <path d="M2 9Q54 0 125 4Q78 5 48 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+            </span>
+          </p>
+        </Note>
         <button type="button" className="chip ml-auto -rotate-2" style={noteVars("yellow")} onClick={() => scrollToId("hero")}>
           Back to the top
           <span aria-hidden>↑</span>
