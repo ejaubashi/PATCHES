@@ -1,8 +1,11 @@
-:HL["/PATCHES/_next/static/chunks/11e-0qqh79yqs.css","style"]
+:HL["/PATCHES/_next/static/chunks/36r8vk4cxgjb0.css","style"]
 :HL["/PATCHES/_next/static/media/anton_latin_400_normal-s.p.2c_xnsc2yf3c2.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/PATCHES/_next/static/media/geist_latin_wght_normal-s.p.20f3xrkj613ah.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/PATCHES/_next/static/media/geist_mono_latin_wght_normal-s.p.1t7tphccnfzmb.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/PATCHES/_next/static/media/instrument_serif_latin_400_italic-s.p.1bk2-9tco4m7m.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/PATCHES/_next/static/media/instrument_serif_latin_400_normal-s.p.3_vslfxq_--4i.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/PATCHES/_next/static/media/shantell_sans_latin_full_normal-s.p.3wuw8i4y52t0g.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
-:HL["/PATCHES/_next/static/chunks/0oo93hprm6w36.css","style"]
+:HL["/PATCHES/_next/static/chunks/401r1rvroa7_f.css","style"]
+:HL["/PATCHES/_next/static/chunks/19rhlcx2srev9.css","style"]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"Rr04hskzZ1UlFznf1bUHx","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"goewL8DEoCi9fToyXh1PA","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
