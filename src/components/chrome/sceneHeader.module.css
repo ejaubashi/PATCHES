@@ -13,7 +13,7 @@
   touch-action: manipulation;
   min-height: 44px;
 }
-.logo, .tools, .appearance, .tools button {
+.logo, .tools, .appearance, .tools :is(button,a) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -44,7 +44,7 @@
   color: #fffef9;
   white-space: nowrap;
 }
-.tools button, .appearance {
+.tools :is(button,a), .appearance {
   background: #191918da;
   box-shadow: inset 0 0 0 1px #fff8, 1px 3px 4px #0003;
   border-radius: 3px;
@@ -67,11 +67,11 @@
   rotate: -1.6deg;
 }
 .appearance button:last-child[aria-pressed=true] { rotate: 1.6deg; }
-.tools button:is(:hover, :focus-visible) { z-index: 1; translate: 0 -2px; }
-.tools button:active { translate: 0 1px; }
+.tools :is(button,a):is(:hover, :focus-visible) { z-index: 1; translate: 0 -2px; }
+.tools :is(button,a):active { translate: 0 1px; }
 .tools .audio[aria-pressed=true] { background: var(--chapter-ink); color: #1b1b19; }
 .tools .flip, .action:empty { display: none; }
-.action button { padding: 0 1rem; }
+.action :is(button,a) { padding: 0 1rem; }
 .mono, .color {
   width: 15px;
   aspect-ratio: 1;
@@ -97,11 +97,11 @@
   .tools { gap: 1px; }
   .action { margin-left: .35rem; }
   .flip i { width: 19px; }
-  .action button { padding: 0 .7rem; gap: .4rem; }
+  .action :is(button,a) { padding: 0 .7rem; gap: .4rem; }
 }
 @media (width < 27rem), (height < 36rem) {
   .header { gap: .35rem; padding: 8px 2.5vw; }
-  .action button svg { display: none; }
+  .action :is(button,a) svg { display: none; }
 }
 @media (width < 25rem) {
   .logo { font-size: 1.15rem; }
@@ -111,14 +111,14 @@
   .logo { flex: 0 0 44px; }
   .logo span { display: grid; width: 34px; color: #191918; }
   .logo strong { display: none; }
-  .action button { padding: 0 .5rem; gap: .32rem; }
+  .action :is(button,a) { padding: 0 .5rem; gap: .32rem; }
   .action { margin-left: .15rem; }
 }
 @media (height < 36rem) and (orientation: landscape) {
   .header { padding: 4px 1.6vw; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .tools button, .logo span { transition: translate .17s, rotate .22s; }
+  .tools :is(button,a), .logo span { transition: translate .17s, rotate .22s; }
   .tools .audio[aria-pressed=true] svg { animation: pulse 2s ease-in-out infinite; }
   @keyframes pulse { 50% { scale: 1.15; } }
 }

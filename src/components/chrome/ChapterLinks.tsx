@@ -7,6 +7,13 @@ import { noteVars } from "@/components/note/Note";
 
 import styles from "./header.module.css";
 
+export const ticketIcon = (
+  <>
+    <path d="M4 8 3 5l15-3 1 4M2 9h20v4a2 2 0 0 0 0 4v4H2v-4a2 2 0 0 0 0-4z" />
+    <path d="M15 10v1m0 3v1m0 3v1M6 13h5m-5 4h3" />
+  </>
+);
+
 const chapters = [
   {
     href: "/ocean/", color: "violet", tilt: -1.5, name: "Ocean", action: "Visit the ocean", purpose: "Let something go",
@@ -24,6 +31,10 @@ const chapters = [
   {
     href: "/letter/", color: "cyan", tilt: -2, name: "Letters", action: "Send a letter", purpose: "Tell someone something",
     icon: <path d="M2 5h20v14H2zM2 6l10 8L22 6M2 19l7-7m6 0 7 7" />,
+  },
+  {
+    href: "/tickets/", color: "pink", tilt: 2, name: "Tickets", action: "Two Tickets", purpose: "Make a journey together",
+    icon: ticketIcon,
   },
 ] as const;
 
@@ -45,7 +56,7 @@ export function ChapterLinks({ current }: { current?: Chapter }) {
         trigger.current?.focus({ preventScroll: true });
       }
     }
-    const wide = window.matchMedia(current ? "(min-width: 62rem) and (min-height: 36rem)" : "(min-width: 32rem)");
+    const wide = window.matchMedia(current ? "(min-width: 62rem) and (min-height: 36rem)" : "(min-width: 40rem)");
     const close = () => setOpen(false);
     wide.addEventListener("change", close);
     document.addEventListener("pointerdown", dismiss);
@@ -89,7 +100,7 @@ export function ChapterLinks({ current }: { current?: Chapter }) {
                 {icon}
               </svg>
               <span className={styles.action}>{action}</span>
-              <span className={styles.name}>{name}</span>
+              <span className={styles.name}>{name === "Tickets" ? action : name}</span>
               <span className={`type-hand ${styles.purpose}`}>{purpose}</span>
             </span>
           </Link>

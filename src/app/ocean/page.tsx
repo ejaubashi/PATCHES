@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
 import localFont from "next/font/local";
 
+import { preview } from "@/app/preview";
 import { Ocean } from "@/components/ocean/Ocean";
 
 const serif = localFont({
@@ -16,10 +16,8 @@ const pen = localFont({
   variable: "--ocean-pen",
 });
 
-export const metadata: Metadata = {
-  title: "The Ocean of Things Unsaid · PATCHES",
-  description: "Write what you’ve been carrying, fold it into a paper boat and let it go at sunrise.",
-};
+export const metadata = preview("ocean", "The Ocean of Things Unsaid · PATCHES",
+  "Write what you’ve been carrying, fold it into a paper boat and let it go at sunrise.");
 
 export default function Page() {
   return <div className={`${serif.variable} ${pen.variable}`}><Ocean /></div>;

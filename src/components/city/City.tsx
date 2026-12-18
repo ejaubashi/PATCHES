@@ -22,6 +22,8 @@ type View = { kind: "write"; slot: number } | { kind: "library" } |
   { kind: "read"; memory: Memory; shared?: boolean };
 
 const sam = STORIES.find(story => story.slot === 86)!;
+const eli = STORIES.find(story => story.slot === 40)!;
+const storyLinks = new Map([["#87", sam], ["#41", eli]]);
 
 export function City() {
   const paper = usePaper();
@@ -47,7 +49,7 @@ export function City() {
         street.current?.goTo(sam.slot);
         return setView({ kind: "voyage", received });
       }
-      const memory = hash === "#87" ? sam : decodeMemory(hash);
+      const memory = storyLinks.get(hash) ?? decodeMemory(hash);
       if (memory) {
         street.current?.goTo(memory.slot);
         setView({ kind: "read", memory, shared: true });
@@ -157,6 +159,7 @@ export function City() {
           {view.kind === "read" && (
             <Reader memory={view.memory} shared={!!shared} next={nextStory}
               follow={view.memory.slot === sam.slot && sameMemory(view.memory, sam) ? () => setView({ kind: "voyage" }) : undefined}
+              tickets={view.memory.slot === eli.slot && sameMemory(view.memory, eli)}
               saved={mine.find(item => sameMemory(view.memory, item) && (shared || item.slot === view.memory.slot))}
               onSave={light} onRemove={item => {
                 remove(item);

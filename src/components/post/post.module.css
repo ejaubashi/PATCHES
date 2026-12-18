@@ -1,0 +1,119 @@
+.office {
+  --air: repeating-linear-gradient(120deg,#bc452e 0 16px,transparent 16px 27px,#2e5265 27px 43px,transparent 43px 54px);
+  --paper: #fffaf0;
+  position: fixed;
+  inset: 0;
+  width: min(94vw,452px);
+  max-height: 94dvh;
+  margin: auto;
+  padding: 8px clamp(14px,5vw,26px) 25px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: #25211f;
+  color-scheme: light;
+  text-shadow: none;
+  text-align: center;
+  font: 500 .94rem/1.35 var(--font-geist-sans),sans-serif;
+  letter-spacing: 0;
+  background: var(--air) top/100% 7px no-repeat,var(--air) bottom/100% 7px no-repeat,
+    linear-gradient(159deg,#fffaf0ef,#efe6d5f5),var(--grain,none),var(--paper);
+  border-radius: 3px;
+  box-shadow: 0 19px 70px #08060499;
+}
+.office::backdrop { backdrop-filter: blur(7px); background: #070604b3; }
+.office :focus-visible { outline: 2px solid #613b29; outline-offset: -2px; }
+.bar, .objects, .objects > *, .public, .working { display: grid; align-items: center; }
+.bar { grid-template-columns: 44px auto 44px; margin-inline: -8px; }
+.bar span { grid-column: 2; }
+.bar button, .options > *, .halves button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.bar button { font: 400 1.65rem/1 var(--font-geist-sans); }
+.heading {
+  font: 400 clamp(2.4rem,11vw,3.55rem)/1.1 var(--ticket-serif,var(--city-serif,var(--letter-serif,serif)));
+  letter-spacing: -.035em;
+  margin: 0 0 15px;
+}
+.office .heading:focus { outline: none; }
+.heading em { color: #994329; }
+.objects {
+  grid-template-columns: 1fr 1fr;
+  margin: 0 auto 15px;
+  border-block: 1px dashed #69543588;
+}
+.objects > * {
+  padding: 11px 0;
+  justify-items: center;
+  font-weight: 650;
+  gap: 5px;
+}
+.objects > *:nth-child(2n) { border-left: 1px dashed #69543588; }
+.objects > *:nth-child(-n+2) { border-bottom: 1px dashed #69543588; }
+.objects svg, .working svg {
+  height: clamp(52px,10dvh,86px);
+  width: auto;
+  filter: drop-shadow(0 3px 1px #58483333) drop-shadow(2px 6px 6px #58483333);
+}
+.objects span, .bar span, .public strong {
+  font: 620 .65rem/1.3 var(--font-geist-mono),monospace;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+  color: #5a483f;
+}
+.note, .feedback, .problem {
+  max-width: 325px;
+  margin: auto;
+  font-size: .84rem;
+  text-wrap: balance;
+  line-height: 1.45;
+}
+.public { gap: 8px; margin-top: 16px; }
+.public strong { color: #93412f; }
+.options, .halves { display: flex; justify-content: center; gap: 10px; }
+.options > *, .halves button {
+  font-size: .875rem;
+  font-weight: 620;
+  border: 1px solid #504232;
+  padding-inline: clamp(8px,3vw,19px);
+  border-radius: 2px;
+}
+.options > :first-child { color: var(--paper); background: #272321; rotate: -1deg; }
+.options .save:focus-visible, .options > :first-child:focus-visible { outline-color: white; }
+.options + .note, .feedback:not(:empty) { margin-top: 12px; }
+.manual { width: 100%; background: white; padding: 8px; font-size: 16px; }
+.halves { gap: 0; margin-bottom: 14px; }
+.halves button { font-size: .82rem; padding-inline: clamp(6px,2.4vw,16px); border-color: #b7a99b; }
+.halves button[aria-pressed=true] { background: #e0d4c3; box-shadow: inset 0 1px 5px #33201327; }
+.media {
+  height: min(45dvh, 435px);
+  width: auto;
+  max-width: 100%;
+  margin: 0 auto 18px;
+  box-shadow: 0 6px 15px #27171240;
+  object-fit: contain;
+}
+.working { justify-items: center; gap: 16px; padding-block: 50px; }
+.working progress { accent-color: #93412f; }
+.problem { padding-block: 45px; }
+@media (height < 665px) {
+  .objects > * { padding-block: 8px; gap: 2px; }
+  .heading { font-size: 2.4rem; margin-bottom: 10px; }
+  .public { margin-top: 11px; }
+  .office .note { font-size: .79rem; }
+}
+@media (hover: hover) {
+  .objects > :hover svg { transform: translateY(-4px) rotate(5deg); }
+  .options > :hover { translate: 0 -2px; }
+  .objects > :hover, .bar button:hover { color: #994329; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .office[open] { animation: open .32s var(--ease-out-expo); }
+  .objects svg, .options > * { transition: transform .24s, translate .18s; }
+  .working svg { animation: flutter 1.3s ease-in-out infinite alternate; }
+  @keyframes open { from { opacity: 0; transform: rotate(3deg) translateY(36px); } }
+  @keyframes flutter { from { rotate: -10deg; } to { rotate: 10deg; } }
+}

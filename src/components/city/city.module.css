@@ -66,6 +66,13 @@
   margin: -2.6rem -.55rem 1.15rem auto;
   rotate: 3deg;
 }
+.reader a.ticket { width: fit-content; }
+.reader a.ticket::before {
+  mask: radial-gradient(circle at 0 50%, transparent 4px, black 5px),
+    radial-gradient(circle at 100% 50%, transparent 4px, black 5px);
+  mask-composite: intersect;
+}
+.reader a.ticket:is(:hover, :focus-visible) { --curl: 19px; rotate: 0deg; translate: 0 -3px; }
 .ticket:focus-visible { outline: 2px solid #fff; box-shadow: 0 0 0 4px #141413; }
 
 .actions, .panLeft, .panRight, .close, .swatches, .swatches button {

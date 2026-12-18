@@ -88,7 +88,8 @@ export function Voyage({ onClose, received, paper, sound }: Props) {
           <div className={styles.controls}>
             {mode === "preview" ? (
               <>
-                <Delivery hash={encodePostcard(draft)} styles={styles} title="An ocean for you · PATCHES"
+                <Delivery art={{ kind: "stamp" }} paper={paper} hash={encodePostcard(draft)} styles={styles}
+                  title="An ocean for you · PATCHES"
                   caption={message ? "Anyone with the link can see this scene and your message." :
                     "Anyone with the link can open this scene. No message is attached."} />
                 <button type="button" className={styles.change} onClick={() => setMode("edit")}>

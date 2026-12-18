@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { ticketIcon } from "@/components/chrome/ChapterLinks";
 import { usePaper } from "@/components/chrome/usePaper";
 import { Icon } from "@/components/letter/Details";
 import { noteVars } from "@/components/note/Note";
@@ -113,15 +115,15 @@ export function BoatTicket({ onClick, follow }: { onClick: () => void; follow?: 
   );
 }
 
-export function Reader({ memory, shared, saved, onSave, onRemove, next, follow }: {
+export function Reader({ memory, shared, saved, onSave, onRemove, next, follow, tickets }: {
   memory: Memory; shared: boolean; saved?: Memory; onSave: (item: Memory) => void;
-  onRemove: (item: Memory) => void; next: () => void; follow?: () => void;
+  onRemove: (item: Memory) => void; next: () => void; follow?: () => void; tickets: boolean;
 }) {
   const [copy, setCopy] = useState<"idle" | "copied" | "manual">("idle");
   const [confirm, setConfirm] = useState(false);
   const fiction = STORIES.some(story => story.slot === memory.slot && sameMemory(story, memory));
   const url = new URL(window.location.pathname, window.location.origin);
-  url.hash = follow ? "#87" : encodeMemory(memory);
+  url.hash = follow || tickets ? `#${memory.slot + 1}` : encodeMemory(memory);
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(url.href);
@@ -140,6 +142,13 @@ export function Reader({ memory, shared, saved, onSave, onRemove, next, follow }
         {memory.author && <p>— <bdi>{memory.author}</bdi></p>}
       </div>
       {follow && <BoatTicket onClick={follow} follow />}
+      {tickets && (
+        <Link href="/tickets/" className={styles.ticket} style={noteVars("pink")}>
+          <svg aria-hidden width="26" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{ticketIcon}</svg>
+          Two Tickets
+        </Link>
+      )}
       {confirm && saved ? (
         <>
           <p>Remove this memory from this browser? Shared links will still work.</p>
@@ -154,7 +163,7 @@ export function Reader({ memory, shared, saved, onSave, onRemove, next, follow }
             {shared && !saved && !fiction ? (
               <button type="button" className={styles.primary} onClick={() => onSave(memory)}>Save to my city</button>
             ) : (
-              <button type="button" className={follow ? styles.secondary : styles.primary} onClick={copyLink}>
+              <button type="button" className={follow || tickets ? styles.secondary : styles.primary} onClick={copyLink}>
                 <Icon name={copy === "copied" ? "check" : "link"} size={16} />
                 <span aria-live="polite">{copy === "copied" ? "Copied" : "Copy link"}</span>
               </button>
@@ -162,7 +171,7 @@ export function Reader({ memory, shared, saved, onSave, onRemove, next, follow }
             <button type="button" className={styles.secondary} onClick={next}>Next <Icon name="next" size={16} /></button>
           </div>
           {copy === "manual" && <input readOnly aria-label="Select and copy this link" value={url.href} onFocus={e => e.target.select()} />}
-          <p className={styles.caption}>{follow ? "This link opens Sam’s story." : "Anyone with the link can read this memory."}</p>
+          <p className={styles.caption}>{follow || tickets ? `This link opens ${memory.author}’s story.` : "Anyone with the link can read this memory."}</p>
           {saved && !shared && <button className={styles.remove} type="button" onClick={() => setConfirm(true)}>Remove memory</button>}
         </>
       )}

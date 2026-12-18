@@ -138,6 +138,11 @@
   .paper { width: min(87vw, 27rem); height: min(39dvh, 23rem); }
   .editor { top: 56%; }
 }
+/* Allow for the fourth tab above the title on shorter laptop screens. */
+@media (min-width: 62rem) and (680px < height < 900px) {
+  .title { top: max(16.8%, 132px); }
+  .title p { margin-top: .75rem; }
+}
 @media (max-height: 680px) {
   .title { top: 20%; }
   .title p { margin-top: .5rem; }

@@ -1,7 +1,9 @@
 import "./globals.css";
 
-import type { Metadata, Viewport } from "next";
+import type { Viewport } from "next";
 import localFont from "next/font/local";
+
+import { preview } from "@/app/preview";
 
 const anton = localFont({
   src: "../../node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2",
@@ -24,11 +26,8 @@ const shantell = localFont({
   weight: "300 800",
 });
 
-export const metadata: Metadata = {
-  title: "Patches: a website made of sticky notes",
-  description:
-    "An interactive wall of fluorescent sticky notes. They spell, flutter, become a screen, form a tunnel, and leave room for yours.",
-};
+export const metadata = preview("wall", "Patches: a website made of sticky notes",
+  "An interactive wall of fluorescent sticky notes. They spell, flutter, become a screen, form a tunnel, and leave room for yours.");
 
 export const viewport: Viewport = {
   themeColor: "#050507",

@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
 import localFont from "next/font/local";
 
+import { preview } from "@/app/preview";
 import { LetterStudio } from "@/components/letter/LetterStudio";
 
 const serif = localFont({
@@ -16,9 +16,9 @@ const pen = localFont({
   variable: "--letter-pen",
 });
 
-export const metadata: Metadata = {
-  title: "The Note Underneath · PATCHES",
-  description: "A letter hidden in the light. Write a few words, choose a paper world and send it to someone.",
+export const metadata = {
+  ...preview("letter", "The Note Underneath · PATCHES",
+    "A letter hidden in the light. Write a few words, choose a paper world and send it to someone."),
   robots: { index: false },
 };
 

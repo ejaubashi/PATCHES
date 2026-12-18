@@ -31,7 +31,11 @@ function subscribe(update: () => void) {
 
 function Studio({ initial, invalid }: { initial: Letter | null; invalid: boolean }) {
   const paper = usePaper();
-  const [draft, setDraft] = useState(initial ?? empty);
+  const [draft, setDraft] = useState(() => {
+    const scene = new URLSearchParams(window.location.search).get("scene");
+    const world = worlds.find(name => name === scene) ?? empty.world;
+    return initial ?? { ...empty, world };
+  });
   const [mode, setMode] = useState<Mode>(initial ? "read" : "write");
   const [progress, setProgress] = useState(0);
   const [warning, setWarning] = useState(invalid ? "This link is incomplete. Ask the sender for the full link." : "");
@@ -145,8 +149,10 @@ function Studio({ initial, invalid }: { initial: Letter | null; invalid: boolean
             </div>
           ) : (
             <>
-              {mode === "preview" ? <Delivery hash={encodeLetter(letter)} styles={styles}
-                title="A letter for you · PATCHES" caption="Anyone with the link can read your letter." /> : (
+              {mode === "preview" ? (
+                <Delivery art={{ kind: "letter", world }} paper={paper} hash={encodeLetter(letter)} styles={styles}
+                  title="A letter for you · PATCHES" caption="Anyone with the link can read your letter." />
+              ) : (
                 <button type="button" className={styles.primary} onClick={() => mode === "read" ? compose(true) : switchMode("write")}>
                   {mode === "read" ? "Write a reply" : "Write your own"} <Icon name="pen" />
                 </button>

@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
 import localFont from "next/font/local";
 
+import { preview } from "@/app/preview";
 import { City } from "@/components/city/City";
 
 const serif = localFont({
@@ -11,10 +11,8 @@ const serif = localFont({
   variable: "--city-serif",
 });
 
-export const metadata: Metadata = {
-  title: "The City That Never Forgets · PATCHES",
-  description: "Every glowing window holds a memory. Walk the waterfront, read a story and light a window of your own.",
-};
+export const metadata = preview("city", "The City That Never Forgets · PATCHES",
+  "Every glowing window holds a memory. Walk the waterfront, read a story and light a window of your own.");
 
 export default function Page() {
   return <div className={serif.variable}><City /></div>;

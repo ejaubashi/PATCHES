@@ -1,0 +1,4 @@
+Film export uses Mediabunny 1.66.6 under the Mozilla Public License 2.0.
+The unmodified source is available in the published package at
+https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.6.tgz
+See https://mozilla.org/MPL/2.0/ for the license.
