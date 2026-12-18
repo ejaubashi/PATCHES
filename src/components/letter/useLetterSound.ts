@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { Letter } from "@/domain/letter";
 
@@ -111,5 +111,22 @@ export function useLetterSound(world: World, opened: boolean) {
     wasOpen.current = opened;
   }, [ctx, opened, world]);
 
-  return { enabled: !!ctx, toggle, available: supported && !failed };
+  const stamp = useCallback(() => {
+    if (ctx?.state !== "running" || document.hidden) return;
+    const sound = ctx.createBufferSource();
+    sound.buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 0.16), ctx.sampleRate);
+    const samples = sound.buffer.getChannelData(0);
+    // A soft drop in pitch under a shorter burst of paper grain.
+    let grain = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / ctx.sampleRate;
+      grain += 0.24 * (Math.random() * 2 - 1 - grain);
+      const thud = Math.sin(2 * Math.PI * t * (164 - 420 * t));
+      samples[i] = Math.min(1, t / 0.002) * (0.13 * thud * Math.exp(-44 * t) + 0.3 * grain * Math.exp(-78 * t));
+    }
+    sound.connect(ctx.destination);
+    sound.start();
+  }, [ctx]);
+
+  return { enabled: !!ctx, toggle, stamp, available: supported && !failed };
 }

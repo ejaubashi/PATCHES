@@ -7,16 +7,21 @@ import { usePaper } from "@/components/chrome/usePaper";
 import { noteVars } from "@/components/note/Note";
 import { Icon } from "@/components/letter/Details";
 import { useLetterSound } from "@/components/letter/useLetterSound";
+import { Voyage } from "@/components/voyage/Voyage";
 import { nearestVacancy, sameMemory, STORIES, WINDOWS } from "@/domain/city";
 import { decodeMemory, type Memory } from "@/domain/memory";
+import { decodePostcard } from "@/domain/postcard";
 
-import { Compose, Dialog, Library, Reader } from "./Panels";
+import { BoatTicket, Compose, Dialog, Library, Reader } from "./Panels";
 import { Horizon, Street, type StreetView } from "./Street";
 import { useMemories } from "./useMemories";
 import styles from "./city.module.css";
 
 type View = { kind: "write"; slot: number } | { kind: "library" } |
+  { kind: "voyage"; received?: string } |
   { kind: "read"; memory: Memory; shared?: boolean };
+
+const sam = STORIES.find(story => story.slot === 86)!;
 
 export function City() {
   const paper = usePaper();
@@ -25,7 +30,8 @@ export function City() {
   const [notice, setNotice] = useState("");
   const [recent, setRecent] = useState<Memory | null>(null);
   const street = useRef<StreetView>(null);
-  const sound = useLetterSound("city", !!recent || view?.kind === "read");
+  const sailing = view?.kind === "voyage";
+  const sound = useLetterSound(sailing ? "coast" : "city", !!recent || view?.kind === "read" || sailing);
   const lights = useMemo(() => new Map([...STORIES, ...mine].map(m => [m.slot, m])), [mine]);
   const shared = view?.kind === "read" && view.shared ? view.memory : null;
   const visible = useMemo(() => shared ? new Map(lights).set(shared.slot, shared) : lights, [lights, shared]);
@@ -33,19 +39,25 @@ export function City() {
   useEffect(() => {
     const visit = () => {
       const hash = window.location.hash;
-      if (!hash) return;
-      const memory = decodeMemory(hash);
       setRecent(null);
+      setNotice("");
+      if (!hash) return setView(null);
+      const received = decodePostcard(hash);
+      if (received !== null) {
+        street.current?.goTo(sam.slot);
+        return setView({ kind: "voyage", received });
+      }
+      const memory = hash === "#87" ? sam : decodeMemory(hash);
       if (memory) {
-        setNotice("");
         street.current?.goTo(memory.slot);
         setView({ kind: "read", memory, shared: true });
       } else {
         setView(null);
-        setNotice("That window link is incomplete. Ask for the full link.");
+        setNotice(hash.startsWith("#p87") ? "That postcard link is incomplete. Ask for the full link." :
+          "That window link is incomplete. Ask for the full link.");
       }
     };
-    const first = requestAnimationFrame(visit);
+    const first = window.location.hash ? requestAnimationFrame(visit) : 0;
     window.addEventListener("hashchange", visit);
     return () => {
       cancelAnimationFrame(first);
@@ -104,6 +116,9 @@ export function City() {
       <div className={styles.title}>
         <h1>The City That <em>Never Forgets</em></h1>
         <p>Every glowing window holds a memory. <span>Tap one to read.</span></p>
+        <div className={styles.discovery}>
+          <BoatTicket onClick={() => open({ kind: "read", memory: sam })} />
+        </div>
       </div>
       <div aria-hidden className={styles.comet} />
       <Street paper={paper} ref={street} lights={visible} choose={choose} highlight={recent?.slot} />
@@ -132,12 +147,16 @@ export function City() {
           (recent ? "Your window is lit. Saved in this browser." : ""))}</span>
       </div>
 
-      {view && (
+      {sailing ? (
+        <Voyage key={view.received} paper={paper} sound={sound} received={view.received}
+          onClose={() => open(view.received === undefined ? { kind: "read", memory: sam } : null)} />
+      ) : view && (
         <Dialog close={() => open(null)} key={view.kind === "read" ? JSON.stringify(view.memory) : view.kind}>
           {view.kind === "write" && <Compose slot={view.slot} onSave={light} temporary={temporary} />}
           {view.kind === "library" && <Library items={mine} choose={choose} write={write} />}
           {view.kind === "read" && (
             <Reader memory={view.memory} shared={!!shared} next={nextStory}
+              follow={view.memory.slot === sam.slot && sameMemory(view.memory, sam) ? () => setView({ kind: "voyage" }) : undefined}
               saved={mine.find(item => sameMemory(view.memory, item) && (shared || item.slot === view.memory.slot))}
               onSave={light} onRemove={item => {
                 remove(item);

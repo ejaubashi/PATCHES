@@ -8,6 +8,7 @@ import { decodeLetter, encodeLetter, type Letter } from "@/domain/letter";
 import { SceneHeader } from "@/components/chrome/SceneHeader";
 import { usePaper } from "@/components/chrome/usePaper";
 import { noteVars } from "@/components/note/Note";
+import { Delivery } from "./Delivery";
 import { Icon } from "./Details";
 import { Paper } from "./Paper";
 import { useLetterSound } from "./useLetterSound";
@@ -26,50 +27,6 @@ type Mode = "write" | "preview" | "read" | "example";
 function subscribe(update: () => void) {
   window.addEventListener("hashchange", update);
   return () => window.removeEventListener("hashchange", update);
-}
-
-function Delivery({ letter }: { letter: Letter }) {
-  const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
-  const url = new URL(window.location.pathname, window.location.origin);
-  url.hash = encodeLetter(letter);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url.href);
-      setStatus("copied");
-    } catch {
-      setStatus("manual");
-    }
-  }
-
-  async function share() {
-    try {
-      await navigator.share({ title: "A letter for you · PATCHES", url: url.href });
-    } catch (error) {
-      if (!(error instanceof Error && error.name === "AbortError")) setStatus("manual");
-    }
-  }
-
-  return (
-    <>
-      <div className={styles.actions}>
-        <button type="button" className={styles.primary} onClick={copy}>
-          <Icon name={status === "copied" ? "check" : "link"} />
-          <span aria-live="polite">{status === "copied" ? "Link copied" : "Copy link"}</span>
-        </button>
-        {typeof navigator.share === "function" && (
-          <button type="button" className={styles.secondary} onClick={share}>Share <Icon name="send" /></button>
-        )}
-      </div>
-      {status === "manual" && (
-        <label className={styles.manual}>
-          Select the link to copy it
-          <input readOnly value={url.href} onFocus={(event) => event.target.select()} />
-        </label>
-      )}
-      <p className={styles.help}>Anyone with the link can read your letter.</p>
-    </>
-  );
 }
 
 function Studio({ initial, invalid }: { initial: Letter | null; invalid: boolean }) {
@@ -188,7 +145,8 @@ function Studio({ initial, invalid }: { initial: Letter | null; invalid: boolean
             </div>
           ) : (
             <>
-              {mode === "preview" ? <Delivery letter={letter} /> : (
+              {mode === "preview" ? <Delivery hash={encodeLetter(letter)} styles={styles}
+                title="A letter for you · PATCHES" caption="Anyone with the link can read your letter." /> : (
                 <button type="button" className={styles.primary} onClick={() => mode === "read" ? compose(true) : switchMode("write")}>
                   {mode === "read" ? "Write a reply" : "Write your own"} <Icon name="pen" />
                 </button>

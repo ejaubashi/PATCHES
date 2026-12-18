@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { usePaper } from "@/components/chrome/usePaper";
 import { Icon } from "@/components/letter/Details";
+import { noteVars } from "@/components/note/Note";
 import { address, sameMemory, STORIES } from "@/domain/city";
 import { encodeMemory, MEMORY_LIMITS, type Memory } from "@/domain/memory";
 import { LIGHTS } from "./art/windows";
@@ -15,7 +16,7 @@ const lamp = (color: Memory["color"]) => ({ "--lamp": LIGHTS[color] } as CSSProp
 
 export function Dialog({ children, close }: { children: ReactNode; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = dialog.current!;
     node.showModal();
     return () => node.close();
@@ -97,15 +98,30 @@ export function Library({ items, choose, write }: {
   );
 }
 
-export function Reader({ memory, shared, saved, onSave, onRemove, next }: {
+export function BoatTicket({ onClick, follow }: { onClick: () => void; follow?: boolean }) {
+  return (
+    <button type="button" className={styles.ticket} style={noteVars("yellow")} onClick={onClick}>
+      <svg aria-hidden width="26" height="22" viewBox="0 0 32 25" fill="none" stroke="currentColor"
+        strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 10 16 1l11 9-11 5Z" fill="#ffffec" />
+        <path d="M16 1v13L6 10Z" fill="currentColor" />
+        <path d="M1 9l15 5 15-5-7 10H8Z" fill="#ffffec" />
+        <path d="m8 19 8-5 8 5M3 23q3-2 6 0t6 0 6 0 6 0" />
+      </svg>
+      {follow ? "Follow the boat" : "Lost & Found · 87"}
+    </button>
+  );
+}
+
+export function Reader({ memory, shared, saved, onSave, onRemove, next, follow }: {
   memory: Memory; shared: boolean; saved?: Memory; onSave: (item: Memory) => void;
-  onRemove: (item: Memory) => void; next: () => void;
+  onRemove: (item: Memory) => void; next: () => void; follow?: () => void;
 }) {
   const [copy, setCopy] = useState<"idle" | "copied" | "manual">("idle");
   const [confirm, setConfirm] = useState(false);
   const fiction = STORIES.some(story => story.slot === memory.slot && sameMemory(story, memory));
   const url = new URL(window.location.pathname, window.location.origin);
-  url.hash = encodeMemory(memory);
+  url.hash = follow ? "#87" : encodeMemory(memory);
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(url.href);
@@ -123,6 +139,7 @@ export function Reader({ memory, shared, saved, onSave, onRemove, next }: {
         <blockquote dir="auto">{memory.text}</blockquote>
         {memory.author && <p>— <bdi>{memory.author}</bdi></p>}
       </div>
+      {follow && <BoatTicket onClick={follow} follow />}
       {confirm && saved ? (
         <>
           <p>Remove this memory from this browser? Shared links will still work.</p>
@@ -137,7 +154,7 @@ export function Reader({ memory, shared, saved, onSave, onRemove, next }: {
             {shared && !saved && !fiction ? (
               <button type="button" className={styles.primary} onClick={() => onSave(memory)}>Save to my city</button>
             ) : (
-              <button type="button" className={styles.primary} onClick={copyLink}>
+              <button type="button" className={follow ? styles.secondary : styles.primary} onClick={copyLink}>
                 <Icon name={copy === "copied" ? "check" : "link"} size={16} />
                 <span aria-live="polite">{copy === "copied" ? "Copied" : "Copy link"}</span>
               </button>
@@ -145,7 +162,7 @@ export function Reader({ memory, shared, saved, onSave, onRemove, next }: {
             <button type="button" className={styles.secondary} onClick={next}>Next <Icon name="next" size={16} /></button>
           </div>
           {copy === "manual" && <input readOnly aria-label="Select and copy this link" value={url.href} onFocus={e => e.target.select()} />}
-          <p className={styles.caption}>Anyone with the link can read this memory.</p>
+          <p className={styles.caption}>{follow ? "This link opens Sam’s story." : "Anyone with the link can read this memory."}</p>
           {saved && !shared && <button className={styles.remove} type="button" onClick={() => setConfirm(true)}>Remove memory</button>}
         </>
       )}

@@ -42,7 +42,7 @@ function scored(c: Ctx, x0: number, y0: number, x1: number, y1: number, x2: numb
 
 /** Paper in local boat coordinates. The two sides turn on the diagonals,
  * then the centre rises and the lower flap opens into the hull. */
-function foldPaper(c: Ctx, fold: number, paper: boolean) {
+export function foldPaper(c: Ctx, fold: number, paper: boolean) {
   const shape = smoothstep(.34, 1, fold);
   const brim = smoothstep(.5, .95, fold);
   const top = -279 + 129 * shape;
