@@ -7,7 +7,7 @@
 :HL["/PATCHES/_next/static/media/instrument_serif_latin_400_normal-s.p.3_vslfxq_--4i.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/PATCHES/_next/static/media/shantell_sans_latin_full_normal-s.p.3wuw8i4y52t0g.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/PATCHES/_next/static/chunks/2tzqif77yt_zs.css","style"]
-:HL["/PATCHES/_next/static/chunks/401r1rvroa7_f.css","style"]
+:HL["/PATCHES/_next/static/chunks/1sp7t7qzde2k-.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"ocean","h":96,"c":"$Q2"}]]
-0:{"b":"PxBJ_yJHicl8DgFyy1WNe","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"bPJlVa_sxN9Yz8AaNfTl1","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
